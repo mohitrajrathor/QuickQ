@@ -31,26 +31,7 @@ A multi-user SaaS platform for creating, managing, and deploying AI-powered chat
 
 ## System Architecture
 
-```
-                                +-------------------+
-                                |   Vue 3 Web App   |
-                                +---------+---------+
-                                          |
-                                    HTTP / REST API
-                                          |
-                                          v
-                                 +-----------------+
-                                 | FastAPI Backend |
-                                 +----+-------+----+
-                                      |       |
-                 +--------------------+       +--------------------+
-                 |                                                 |
-                 v                                                 v
-      +---------------------+                           +--------------------+
-      | PostgreSQL pgvector |                           |   Redis + Celery   |
-      |   (Chunks & Data)   |                           | (Async Processing) |
-      +---------------------+                           +--------------------+
-```
+![System architecture diagram](media/arch_diagram.png)
 
 ---
 
