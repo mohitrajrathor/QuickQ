@@ -1,9 +1,17 @@
 <script setup>
+import { onMounted, onBeforeUnmount } from 'vue'
 import Button from 'primevue/button'
 import AppLogo from '@/components/ui/AppLogo.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
+
+// The SPA answers unknown paths with HTTP 200, so tell crawlers not to index this soft 404.
+const robots = document.createElement('meta')
+robots.name = 'robots'
+robots.content = 'noindex'
+onMounted(() => document.head.append(robots))
+onBeforeUnmount(() => robots.remove())
 </script>
 
 <template>

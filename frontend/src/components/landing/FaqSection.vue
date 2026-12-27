@@ -3,7 +3,7 @@ import SectionHeading from './SectionHeading.vue'
 
 const FAQ = [
   { q: 'What is the difference between Standard and Agentic mode?', a: 'Standard mode retrieves once and answers, which is fastest. Agentic mode lets the model plan, rewrite the query, search several times and check its own draft before answering. It is slower but handles multi-part and vague questions better. You can see each step it took.' },
-  { q: 'Which file types can I upload?', a: 'PDF, DOCX and TXT files, plus public web pages by URL. Files are chunked and embedded in the background; the knowledge base page shows the status of each document.' },
+  { q: 'Which file types can I upload?', a: 'PDF, DOCX, TXT and Markdown files, plus public web pages by URL. Files are chunked and embedded in the background; the knowledge base page shows the status of each document.' },
   { q: 'How do you stop the model from making things up?', a: 'Answers are generated only from retrieved passages and cite them inline. You can measure faithfulness with the built-in RAGAS evaluation, and the bot is instructed to say when the knowledge base does not contain the answer.' },
   { q: 'What happens if the LLM provider is down or slow?', a: 'QuickQ calls gpt-oss-120b on Groq first and automatically retries with gpt-oss-20b if the primary model errors or times out. Fallback usage is tracked on the admin dashboard.' },
   { q: 'Is my data shared between chatbots?', a: 'No. Every query is scoped to a single chatbot. Restricted chatbots additionally require the visitor to sign in with an allowed email address.' },

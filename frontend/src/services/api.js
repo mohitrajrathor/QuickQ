@@ -10,7 +10,7 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
-const AUTH_PATHS = ['/auth/login', '/auth/register', '/auth/refresh']
+const AUTH_PATHS = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout']
 
 api.interceptors.request.use((config) => {
   const token = tokens.access

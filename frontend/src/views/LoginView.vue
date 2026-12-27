@@ -8,6 +8,7 @@ import Message from 'primevue/message'
 import AuthShell from '@/components/auth/AuthShell.vue'
 import { useAuthStore } from '@/stores/auth'
 import { validateEmail, safeRedirect } from '@/utils/validation'
+import { NO_POPUP_ARIA } from '@/utils/a11y'
 
 const router = useRouter()
 const route = useRoute()
@@ -51,7 +52,7 @@ onMounted(() => auth.clearError())
           class="w-full"
           :invalid="!!show('email')"
           :aria-invalid="!!show('email')"
-          aria-describedby="email-error"
+          :aria-describedby="show('email') ? 'email-error' : undefined"
           autofocus
           @blur="touched.email = true"
         />
@@ -69,7 +70,7 @@ onMounted(() => auth.clearError())
           class="w-full"
           input-class="w-full"
           :invalid="!!show('password')"
-          :input-props="{ 'aria-describedby': 'password-error', autocomplete: 'current-password' }"
+          :input-props="{ ...NO_POPUP_ARIA, 'aria-describedby': show('password') ? 'password-error' : undefined, autocomplete: 'current-password' }"
           @blur="touched.password = true"
         />
         <p v-if="show('password')" id="password-error" class="qq-error">{{ errors.password }}</p>

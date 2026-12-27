@@ -36,7 +36,7 @@ function onClick(e) {
       <i class="pi pi-sparkles text-xs" />
     </div>
     <div class="min-w-0 max-w-[90%] flex-1">
-      <AgentSteps :steps="m.steps" :running="streaming" />
+      <AgentSteps :steps="m.steps" :running="streaming" :mode="m.mode" />
 
       <div
         v-if="isProblem"
@@ -72,7 +72,7 @@ function onClick(e) {
       <div v-if="!streaming && m.status !== 'welcome'" class="mt-1 flex h-7 items-center gap-1 text-xs text-muted">
         <CopyButton v-if="m.content && !isProblem" :text="m.content" label="Copy answer" />
         <button
-          v-if="isLast"
+          v-if="isLast && !m.blocked"
           type="button"
           class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 font-medium transition-colors hover:bg-subtle hover:text-fg"
           aria-label="Regenerate answer"
@@ -81,7 +81,7 @@ function onClick(e) {
         >
           <i class="pi pi-refresh text-xs" aria-hidden="true" />
         </button>
-        <span v-if="showMeta && m.latency_ms != null" class="ml-1 flex items-center gap-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+        <span v-if="showMeta && m.latency_ms != null && !m.blocked" class="ml-1 flex items-center gap-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
           <span>{{ formatMs(m.latency_ms) }}</span>
           <span v-if="m.model" class="font-mono">{{ m.model }}</span>
           <span v-if="m.fallback_used" class="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">fallback</span>

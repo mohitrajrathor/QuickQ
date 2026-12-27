@@ -4,6 +4,7 @@ import { ref, computed } from 'vue'
 const props = defineProps({
   steps: { type: Array, default: () => [] },
   running: { type: Boolean, default: false },
+  mode: { type: String, default: 'agentic' },
 })
 
 const open = ref(false)
@@ -20,7 +21,8 @@ const LABELS = { plan: 'Plan', search: 'Search', rewrite: 'Rewrite query', refle
 const summary = computed(() => {
   const n = props.steps.length
   if (props.running && n) return `${LABELS[props.steps[n - 1].type] || 'Working'}…`
-  return `${n} agent step${n === 1 ? '' : 's'}`
+  const kind = props.mode === 'agentic' ? 'agent' : 'retrieval'
+  return `${n} ${kind} step${n === 1 ? '' : 's'}`
 })
 
 function detailText(detail) {
@@ -42,7 +44,7 @@ function detailText(detail) {
       {{ summary }}
       <i :class="open ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" class="text-[9px]" aria-hidden="true" />
     </button>
-    <ol v-if="open" class="relative ml-2.5 mt-2 space-y-2.5 border-l border-line pl-4" aria-label="Agent steps">
+    <ol v-if="open" class="relative ml-2.5 mt-2 space-y-2.5 border-l border-line pl-4" :aria-label="mode === 'agentic' ? 'Agent steps' : 'Retrieval steps'">
       <li v-for="(step, i) in steps" :key="i" class="relative">
         <span
           class="absolute -left-[25px] top-0 flex h-[17px] w-[17px] items-center justify-center rounded-full border border-line bg-surface text-muted"

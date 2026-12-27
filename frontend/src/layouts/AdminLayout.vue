@@ -1,25 +1,22 @@
 <script setup>
 import { computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import Button from 'primevue/button'
 import ConfirmDialog from 'primevue/confirmdialog'
 import { useAuthStore } from '@/stores/auth'
+import { useSignOut } from '@/composables/useSignOut'
 import AdminNav from '@/components/admin/AdminNav.vue'
 import AppLogo from '@/components/ui/AppLogo.vue'
 import ThemeToggle from '@/components/ui/ThemeToggle.vue'
 
 const route = useRoute()
-const router = useRouter()
+const signOut = useSignOut()
 const auth = useAuthStore()
 
 const pageTitle = computed(() => route.meta?.crumb || 'Overview')
 const email = computed(() => auth.user?.email || '')
 const initial = computed(() => (email.value[0] || 'A').toUpperCase())
 
-function signOut() {
-  auth.logout()
-  router.push({ name: 'login' })
-}
 </script>
 
 <template>

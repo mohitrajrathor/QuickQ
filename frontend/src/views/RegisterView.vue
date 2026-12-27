@@ -8,6 +8,7 @@ import Message from 'primevue/message'
 import AuthShell from '@/components/auth/AuthShell.vue'
 import { useAuthStore } from '@/stores/auth'
 import { validateEmail, validatePassword, safeRedirect } from '@/utils/validation'
+import { NO_POPUP_ARIA } from '@/utils/a11y'
 
 const router = useRouter()
 const route = useRoute()
@@ -51,7 +52,7 @@ onMounted(() => auth.clearError())
           class="w-full"
           :invalid="!!show('email')"
           :aria-invalid="!!show('email')"
-          aria-describedby="email-error"
+          :aria-describedby="show('email') ? 'email-error' : undefined"
           autofocus
           @blur="touched.email = true"
         />
@@ -71,7 +72,7 @@ onMounted(() => auth.clearError())
           medium-label="Okay"
           strong-label="Strong"
           :invalid="!!show('password')"
-          :input-props="{ 'aria-describedby': 'password-hint', autocomplete: 'new-password' }"
+          :input-props="{ ...NO_POPUP_ARIA, 'aria-describedby': 'password-hint', autocomplete: 'new-password' }"
           @blur="touched.password = true"
         />
         <p v-if="show('password')" id="password-hint" class="qq-error">{{ errors.password }}</p>
@@ -88,7 +89,7 @@ onMounted(() => auth.clearError())
           class="w-full"
           input-class="w-full"
           :invalid="!!show('confirm')"
-          :input-props="{ 'aria-describedby': 'confirm-error', autocomplete: 'new-password' }"
+          :input-props="{ ...NO_POPUP_ARIA, 'aria-describedby': show('confirm') ? 'confirm-error' : undefined, autocomplete: 'new-password' }"
           @blur="touched.confirm = true"
         />
         <p v-if="show('confirm')" id="confirm-error" class="qq-error">{{ errors.confirm }}</p>

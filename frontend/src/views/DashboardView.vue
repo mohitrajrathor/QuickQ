@@ -115,7 +115,7 @@ onMounted(load)
 <template>
   <div>
     <PageHeader title="Chatbots" description="Each chatbot has its own knowledge base, instructions, API keys and evaluations.">
-      <template #actions>
+      <template v-if="bots.length || loading || loadError" #actions>
         <Button label="New chatbot" icon="pi pi-plus" size="small" v-tooltip.bottom="'Shortcut: N'" @click="createOpen = true" />
       </template>
     </PageHeader>
