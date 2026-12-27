@@ -11,6 +11,7 @@ from app.api.deps import get_current_user, get_db, get_owned_chatbot
 from app.core.config import settings
 from app.models.chunk import Chunk
 from app.models.document import Document
+from app.models.document_upload import DocumentUpload
 from app.models.user import User
 from app.schemas.document import DocumentResponse
 from app.services.ingestion.extractor import InvalidUploadError, UnsafeURLError, detect_file_type, resolve_public_host
@@ -22,6 +23,7 @@ router = APIRouter()
 
 _URL_NOMINAL_BYTES = 1024
 _MAX_URL_LENGTH = 2048
+QUEUE_UNAVAILABLE = "The ingestion queue is unavailable. Delete the document and upload it again in a few minutes."
 
 
 def _bad_request(detail: str) -> HTTPException:
@@ -61,15 +63,23 @@ async def _enforce_limits(db: AsyncSession, user: User, chatbot_id: uuid.UUID, s
         raise _bad_request(f"Storage limit exceeded (maximum {settings.MAX_STORAGE_PER_USER_MB} MB per user)")
 
 
-def _dispatch_ingestion(background_tasks: BackgroundTasks, document_id: uuid.UUID, contents: bytes | None) -> None:
+async def _dispatch_ingestion(background_tasks: BackgroundTasks, db: AsyncSession, doc: Document) -> None:
+    """Queue ingestion by document id only (the bytes are in document_uploads)."""
     if settings.TASKS_INLINE:
-        background_tasks.add_task(_process_ingestion, document_id, contents)
+        background_tasks.add_task(_process_ingestion, doc.id)
         return
     try:
-        ingest_document_task.delay(str(document_id), contents)
+        ingest_document_task.delay(str(doc.id))
     except Exception:
-        logger.warning("Celery unavailable; ingesting in-process", extra={"document_id": str(document_id)})
-        background_tasks.add_task(_process_ingestion, document_id, contents)
+        if settings.TASKS_INPROCESS_FALLBACK:
+            logger.warning("Celery unavailable; ingesting in-process", extra={"document_id": str(doc.id)})
+            background_tasks.add_task(_process_ingestion, doc.id)
+            return
+        logger.error("Celery unavailable; ingestion not queued", extra={"document_id": str(doc.id)})
+        doc.status, doc.error_message = "failed", QUEUE_UNAVAILABLE
+        db.add(doc)
+        await db.commit()
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=QUEUE_UNAVAILABLE) from None
 
 
 @router.post("/{chatbot_id}/documents", response_model=DocumentResponse, status_code=status.HTTP_201_CREATED)
@@ -103,12 +113,15 @@ async def upload_document(
         chatbot_id=chatbot_id, filename=filename, source_url=url, file_type=file_type, size_bytes=size, status="pending"
     )
     db.add(doc)
+    await db.flush()
+    if contents is not None:
+        db.add(DocumentUpload(document_id=doc.id, content=contents))
     current_user.storage_used_bytes += size
     db.add(current_user)
     await db.commit()
     await db.refresh(doc)
 
-    _dispatch_ingestion(background_tasks, doc.id, contents)
+    await _dispatch_ingestion(background_tasks, db, doc)
     return doc
 
 

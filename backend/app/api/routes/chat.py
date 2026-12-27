@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_chatbot_from_api_key, get_db, get_optional_user, maintenance_guard
 from app.core.database import AsyncSessionLocal
-from app.core.rate_limit import rate_limit
+from app.core.rate_limit import daily_chat_quota, rate_limit
 from app.models.chatbot import Chatbot
 from app.models.user import User
 from app.schemas.chat import ChatbotPublicInfo, ChatRequest, ChatResponse
@@ -18,7 +18,10 @@ from app.services.rag.pipeline import ChatPipelineError, chat_events, run_chat
 
 router = APIRouter()
 
-_CHAT_DEPENDENCIES = [Depends(maintenance_guard), Depends(rate_limit("chat"))]
+# The public widget never authenticates an API key, so only the API-key route may bucket by key.
+_WEB_CHAT_DEPENDENCIES = [Depends(maintenance_guard), Depends(rate_limit("chat")), Depends(daily_chat_quota())]
+_API_CHAT_DEPENDENCIES = [Depends(maintenance_guard), Depends(rate_limit("chat", by_api_key=True)),
+                          Depends(daily_chat_quota(by_api_key=True))]
 _SSE_RESPONSE_DOC = {200: {"content": {"text/event-stream": {}}}}
 
 _SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no", "Connection": "keep-alive"}
@@ -66,7 +69,7 @@ async def _respond(db: AsyncSession, chatbot: Chatbot, body: ChatRequest, channe
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc
 
 
-@router.post("/{chatbot_id}", response_model=ChatResponse, dependencies=_CHAT_DEPENDENCIES,
+@router.post("/{chatbot_id}", response_model=ChatResponse, dependencies=_API_CHAT_DEPENDENCIES,
              responses=_SSE_RESPONSE_DOC)
 async def chat_with_api_key(
     chatbot_id: uuid.UUID,
@@ -80,7 +83,7 @@ async def chat_with_api_key(
     return await _respond(db, chatbot, body, "api", None)
 
 
-@router.post("/web/{chatbot_id}", response_model=ChatResponse, dependencies=_CHAT_DEPENDENCIES,
+@router.post("/web/{chatbot_id}", response_model=ChatResponse, dependencies=_WEB_CHAT_DEPENDENCIES,
              responses=_SSE_RESPONSE_DOC)
 async def chat_web_widget(
     chatbot_id: uuid.UUID,

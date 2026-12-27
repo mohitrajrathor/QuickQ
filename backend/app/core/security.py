@@ -43,8 +43,9 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None) -> s
 
 
 def create_refresh_token(data: dict, expires_delta: timedelta | None = None) -> str:
+    """Refresh tokens carry a unique jti so logout can revoke them."""
     delta = expires_delta or timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
-    return _create_token(data, "refresh", delta)
+    return _create_token({**data, "jti": secrets.token_hex(16)}, "refresh", delta)
 
 
 def decode_token(token: str) -> dict | None:

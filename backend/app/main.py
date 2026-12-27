@@ -6,8 +6,6 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
-from sqlalchemy import func, update
-from sqlalchemy.exc import SQLAlchemyError
 
 import app.models  # noqa: F401  (registers SQLModel metadata)
 from app.api.deps import maintenance_guard
@@ -20,33 +18,12 @@ from app.api.routes.documents import router as documents_router
 from app.api.routes.eval import router as eval_router
 from app.core import health
 from app.core.config import settings
-from app.core.database import AsyncSessionLocal
 from app.core.logging_config import configure_logging
 from app.core.metrics import render_metrics
 from app.core.middleware import RequestContextMiddleware, SecurityHeadersMiddleware
-from app.models.user import User
 
 configure_logging()
 logger = logging.getLogger("quickq")
-
-
-async def promote_bootstrap_admins() -> None:
-    """Grant admin to existing users listed in ADMIN_EMAILS. Never blocks startup."""
-    if not settings.ADMIN_EMAILS:
-        return
-    try:
-        async with AsyncSessionLocal() as session:
-            statement = (
-                update(User)
-                .where(func.lower(User.email).in_(settings.ADMIN_EMAILS), User.is_admin == False)  # noqa: E712
-                .values(is_admin=True)
-            )
-            result = await session.execute(statement)
-            await session.commit()
-        if result.rowcount:
-            logger.info("Promoted bootstrap admins", extra={"count": result.rowcount})
-    except (SQLAlchemyError, OSError):
-        logger.warning("Could not promote bootstrap admins (database unavailable?)", exc_info=True)
 
 
 def _warm_models() -> None:
@@ -79,7 +56,6 @@ def _setup_tracing(application: FastAPI) -> None:
 async def lifespan(application: FastAPI):
     # Schema is managed by Alembic (`alembic upgrade head`), never create_all here.
     logger.info("Starting QuickQ API", extra={"environment": settings.ENVIRONMENT, "version": settings.VERSION})
-    await promote_bootstrap_admins()
     warmup = None
     if settings.WARMUP_MODELS and settings.ENVIRONMENT != "testing":
         warmup = asyncio.create_task(asyncio.to_thread(_warm_models))
@@ -143,7 +119,8 @@ async def readiness_check() -> JSONResponse:
 
 @app.get("/metrics", include_in_schema=False)
 async def metrics(authorization: str | None = Header(default=None)) -> Response:
-    if not settings.METRICS_ENABLED:
+    # In production /metrics is only served with a token: never expose it publicly by accident.
+    if not settings.METRICS_ENABLED or (settings.is_production and not settings.METRICS_TOKEN):
         raise HTTPException(status_code=404)
     if settings.METRICS_TOKEN and not hmac.compare_digest(authorization or "", f"Bearer {settings.METRICS_TOKEN}"):
         raise HTTPException(status_code=401, detail="Metrics token required")

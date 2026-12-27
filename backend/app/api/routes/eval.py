@@ -1,13 +1,15 @@
 import logging
 import uuid
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile, status
+from redis.exceptions import RedisError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 from app.api.deps import get_current_user, get_db, get_owned_chatbot
 from app.core.config import settings
-from app.core.rate_limit import rate_limit
+from app.core.rate_limit import consume_daily, daily_quota_exceeded, rate_limit
 from app.models.eval import EvalResult, EvalRun
 from app.models.user import User
 from app.schemas.eval import EvalMode, EvalResultResponse, EvalRunDetailResponse, EvalRunResponse
@@ -20,17 +22,50 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 _MAX_CSV_BYTES = 1024 * 1024
+STALE_RUN_AFTER = timedelta(hours=5)  # > run_eval's 4 h time limit
+QUEUE_UNAVAILABLE = "The evaluation queue is unavailable. Resume this run in a few minutes."
 
 
-def _dispatch_eval(background_tasks: BackgroundTasks, run_id: uuid.UUID, mode: str) -> None:
+async def _dispatch_eval(background_tasks: BackgroundTasks, db: AsyncSession, run: EvalRun, mode: str) -> None:
     if settings.TASKS_INLINE:
-        background_tasks.add_task(_process_eval_run, run_id, mode)
+        background_tasks.add_task(_process_eval_run, run.id, mode)
         return
     try:
-        run_eval_task.delay(str(run_id), mode)
+        run_eval_task.delay(str(run.id), mode)
     except Exception:
-        logger.warning("Celery unavailable; running evaluation in-process", extra={"eval_run_id": str(run_id)})
-        background_tasks.add_task(_process_eval_run, run_id, mode)
+        if settings.TASKS_INPROCESS_FALLBACK:
+            logger.warning("Celery unavailable; running evaluation in-process", extra={"eval_run_id": str(run.id)})
+            background_tasks.add_task(_process_eval_run, run.id, mode)
+            return
+        logger.error("Celery unavailable; evaluation not queued", extra={"eval_run_id": str(run.id)})
+        run.status, run.error_message = "failed", QUEUE_UNAVAILABLE
+        db.add(run)
+        await db.commit()
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=QUEUE_UNAVAILABLE) from None
+
+
+async def _spend_eval_quota(user: User, questions: int) -> None:
+    """Each question costs a chat pipeline run plus ~4 judge calls on the shared Groq quota."""
+    limit = settings.EVAL_DAILY_QUESTIONS_PER_USER
+    if user.is_admin or limit <= 0 or not settings.RATE_LIMIT_ENABLED:
+        return
+    try:
+        allowed = await consume_daily("eval_questions", f"user:{user.id}", questions, limit)
+    except (RedisError, OSError):
+        logger.warning("Eval daily quota unavailable (Redis error); allowing run")
+        return
+    if not allowed:
+        raise daily_quota_exceeded(
+            "eval", f"Daily evaluation limit reached ({limit} questions per day). It resets at 00:00 UTC.",
+        )
+
+
+def _resumable(run: EvalRun) -> bool:
+    """Failed runs, or pending/running runs older than the task time limit (killed worker)."""
+    if run.status == "failed":
+        return True
+    created = run.created_at if run.created_at.tzinfo else run.created_at.replace(tzinfo=UTC)
+    return run.status in ("pending", "running") and datetime.now(UTC) - created > STALE_RUN_AFTER
 
 
 def _average(results: list[EvalResult], metric: str) -> float | None:
@@ -64,6 +99,8 @@ async def create_eval_run(
             detail=f"Too many questions ({len(test_items)}); the limit is {max_questions} per run",
         )
 
+    await _spend_eval_quota(current_user, len(test_items))
+
     eval_run = EvalRun(chatbot_id=chatbot_id, status="pending")
     if "mode" in EvalRun.model_fields:
         eval_run.mode = mode
@@ -76,7 +113,7 @@ async def create_eval_run(
     await db.commit()
     await db.refresh(eval_run)
 
-    _dispatch_eval(background_tasks, eval_run.id, mode)
+    await _dispatch_eval(background_tasks, db, eval_run, mode)
     return eval_run
 
 
@@ -138,11 +175,14 @@ async def resume_eval_run(
     eval_run = (await db.execute(run_stmt)).scalars().first()
     if not eval_run:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Eval run not found")
-    if eval_run.status != "failed":
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Only failed runs can be resumed")
+    if not _resumable(eval_run):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Only failed runs (or runs stuck for more than 5 hours) can be resumed",
+        )
     eval_run.status = "pending"
     db.add(eval_run)
     await db.commit()
     await db.refresh(eval_run)
-    _dispatch_eval(background_tasks, eval_run.id, getattr(eval_run, "mode", None) or "standard")
+    await _dispatch_eval(background_tasks, db, eval_run, getattr(eval_run, "mode", None) or "standard")
     return eval_run

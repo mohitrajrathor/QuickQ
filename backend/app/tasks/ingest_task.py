@@ -2,11 +2,13 @@ import asyncio
 import logging
 import uuid
 
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import delete, select
 
 from app.core.database import AsyncSessionLocal
 from app.models.chunk import Chunk
 from app.models.document import Document
+from app.models.document_upload import DocumentUpload
 from app.services.ingestion.chunker import chunk_text
 from app.services.ingestion.embedder import get_embedder
 from app.services.ingestion.extractor import extract_pages
@@ -38,6 +40,13 @@ async def _mark_failed(document_id: uuid.UUID, error: str) -> None:
         await db.commit()
 
 
+async def _stored_upload(db: AsyncSession, doc: Document) -> bytes | None:
+    if doc.file_type == "url":
+        return None
+    upload = await db.get(DocumentUpload, doc.id)
+    return upload.content if upload else None
+
+
 async def _process_ingestion(document_id: uuid.UUID, file_bytes: bytes | None = None) -> None:
     async with AsyncSessionLocal() as db:
         doc = (await db.execute(select(Document).where(Document.id == document_id))).scalars().first()
@@ -48,7 +57,7 @@ async def _process_ingestion(document_id: uuid.UUID, file_bytes: bytes | None = 
             db.add(doc)
             await db.commit()
 
-            source_input = file_bytes if file_bytes else doc.source_url
+            source_input = file_bytes or await _stored_upload(db, doc) or doc.source_url
             if not source_input:
                 raise ValueError("No source content or URL available for ingestion")
 
@@ -74,6 +83,8 @@ async def _process_ingestion(document_id: uuid.UUID, file_bytes: bytes | None = 
             doc.status = "ready"
             doc.error_message = None
             db.add(doc)
+            # The raw upload is only needed until ingestion succeeds.
+            await db.execute(delete(DocumentUpload).where(DocumentUpload.document_id == doc.id))
             await db.commit()
         except Exception as exc:
             logger.warning("Ingestion failed", extra={"document_id": str(document_id), "error": str(exc)})
@@ -83,5 +94,7 @@ async def _process_ingestion(document_id: uuid.UUID, file_bytes: bytes | None = 
 
 @celery_app.task(name="tasks.ingest_document")
 def ingest_document_task(document_id_str: str, file_bytes: bytes | None = None) -> None:
+    """Only the document id is sent; file bytes are read from document_uploads.
+    `file_bytes` is accepted for messages queued by older API versions."""
     doc_id = uuid.UUID(document_id_str)
     asyncio.run(_process_ingestion(doc_id, file_bytes))

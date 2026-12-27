@@ -1,5 +1,5 @@
 import pytest
-from conftest import ADMIN_EMAIL, TEST_PASSWORD, register, unique_email
+from conftest import TEST_PASSWORD, register, unique_email
 
 from app.core.security import create_access_token, create_refresh_token, decode_token
 
@@ -63,25 +63,35 @@ async def test_login_errors_are_generic(client):
 
 
 @pytest.mark.db
-async def test_admin_emails_bootstrap(client):
-    headers = await register(client, ADMIN_EMAIL)
+async def test_signup_never_grants_admin(client):
+    headers = await register(client, unique_email("would-be-admin"))
     me = (await client.get("/api/v1/auth/me", headers=headers)).json()
-    assert me["is_admin"] is True
+    assert me["is_admin"] is False
 
 
 @pytest.mark.db
-async def test_promote_bootstrap_admins_on_startup(db_session, monkeypatch):
-    from app.main import promote_bootstrap_admins
-    from app.models import User
+async def test_signups_disabled_applies_to_every_email(client, admin_headers, restore_platform_settings):
+    res = await client.put("/api/v1/admin/settings", json={"signups_enabled": False}, headers=admin_headers)
+    assert res.status_code == 200, res.text
+    blocked = await client.post("/api/v1/auth/register", json={"email": unique_email("late"), "password": TEST_PASSWORD})
+    assert blocked.status_code == 403
 
-    email = unique_email("later-admin")
-    user = User(email=email, password_hash="x")
-    db_session.add(user)
+
+@pytest.mark.db
+async def test_promote_admin_cli_sets_flag_and_audits(db_session):
+    from sqlmodel import select
+
+    from app.models import AuditLog, User
+    from scripts.promote_admin import set_admin
+
+    email = unique_email("cli-admin")
+    db_session.add(User(email=email, password_hash="x"))
     await db_session.commit()
-    monkeypatch.setattr("app.main.settings.ADMIN_EMAILS", [email])
-    await promote_bootstrap_admins()
-    await db_session.refresh(user)
-    assert user.is_admin is True
+    user = await set_admin(db_session, email.upper())
+    assert user is not None and user.is_admin is True
+    audit = (await db_session.execute(select(AuditLog).where(AuditLog.target == email))).scalars().all()
+    assert [a.action for a in audit] == ["user.admin_cli"]
+    assert await set_admin(db_session, unique_email("nobody")) is None
 
 
 @pytest.mark.db

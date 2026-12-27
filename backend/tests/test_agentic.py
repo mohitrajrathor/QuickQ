@@ -52,7 +52,8 @@ async def test_agent_plans_searches_dedupes_and_finishes(monkeypatch, searches):
 
     types = [s["type"] for s in steps]
     assert types[0] == "plan" and steps[0]["detail"] == "I need pricing and limits."
-    assert types.count("search") == 2 and "rewrite" in types
+    # first-turn queries are listed in the plan step, so they are not repeated as "rewrite"
+    assert types.count("search") == 2 and "rewrite" not in types
     assert types[-1] == "reflect" and "sufficient" in steps[-1]["detail"]
     assert searches == ["Pro pricing", "Pro limits"]
     assert [c["id"] for c in state.chunks] == ["p1", "shared", "l1"]  # "shared" deduplicated
@@ -80,6 +81,17 @@ async def test_agent_plain_answer_ends_loop(monkeypatch, searches):
     assert searches == ["pricing?"]
     assert [s["type"] for s in steps] == ["plan", "search"]
     assert state.chunks
+
+
+async def test_agent_refined_query_is_a_rewrite_and_plain_stop_reflects(monkeypatch, searches):
+    use_client(monkeypatch, FakeLLMClient([
+        tool_result("", [("search_knowledge_base", {"query": "pricing"})]),
+        tool_result("", [("search_knowledge_base", {"query": "Pro plan monthly price"})]),
+        tool_result(""),
+    ]))
+    steps, _ = await collect("pricing")
+    assert [s["type"] for s in steps] == ["plan", "search", "rewrite", "search", "reflect"]
+    assert "after 2 searches" in steps[-1]["detail"]
 
 
 async def test_agent_llm_failure_falls_back_to_plain_search(monkeypatch, searches):

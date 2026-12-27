@@ -17,6 +17,8 @@ logger = logging.getLogger("quickq.access")
 
 _REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 _QUIET_PATHS = {"/health", "/ready", "/metrics"}
+# Set by core/rate_limit.py so every response in a limited scope (errors too) carries X-RateLimit-*.
+RATE_LIMIT_HEADERS_SCOPE_KEY = "quickq.rate_limit_headers"
 # Chat widget endpoints may be rendered inside customer iframes.
 _EMBEDDABLE_PREFIXES = (f"{settings.API_V1_STR}/chat/web/",)
 
@@ -62,6 +64,8 @@ class RequestContextMiddleware:
                 headers = MutableHeaders(scope=message)
                 headers["X-Request-ID"] = request_id
                 headers["X-Process-Time"] = f"{(time.perf_counter() - start) * 1000:.2f}ms"
+                for name, value in scope.get(RATE_LIMIT_HEADERS_SCOPE_KEY, {}).items():
+                    headers.setdefault(name, value)
             await send(message)
 
         try:

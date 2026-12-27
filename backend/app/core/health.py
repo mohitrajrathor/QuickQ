@@ -4,6 +4,7 @@ import asyncio
 import logging
 import time
 
+import asyncpg
 import httpx
 from redis.exceptions import RedisError
 from sqlalchemy import text
@@ -25,7 +26,8 @@ async def check_db() -> str:
         async with AsyncSessionLocal() as session:
             await asyncio.wait_for(session.execute(text("SELECT 1")), timeout=3.0)
         return "ok"
-    except (SQLAlchemyError, OSError, TimeoutError):
+    except (SQLAlchemyError, asyncpg.PostgresError, asyncpg.InterfaceError, OSError, TimeoutError):
+        # asyncpg errors raised while connecting (e.g. TooManyConnectionsError) are not wrapped by SQLAlchemy.
         logger.warning("Database health check failed", exc_info=True)
         return "error"
 

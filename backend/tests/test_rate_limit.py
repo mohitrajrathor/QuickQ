@@ -41,10 +41,12 @@ def _request(headers: dict[str, str], client_host: str = "203.0.113.9"):
     return Request({"type": "http", "headers": raw, "client": (client_host, 1234), "path": "/", "method": "GET"})
 
 
-def test_identity_prefers_api_key_then_user_then_ip(monkeypatch):
+def test_identity_prefers_verified_key_then_user_then_ip(monkeypatch):
     monkeypatch.setattr(rl.settings, "TRUSTED_PROXY_HOPS", 1)
-    assert rl.rate_limit_identity(_request({"X-API-Key": "sk_abc"})).startswith("key:")
-    assert rl.rate_limit_identity(_request({"Authorization": "Bearer sk_abc"})).startswith("key:")
+    assert rl.rate_limit_identity(_request({"X-API-Key": "sk_abc"}), verified_key="sk_abc").startswith("key:")
+    # An unverified key header never picks the bucket (random keys would get a fresh one each time).
+    assert rl.rate_limit_identity(_request({"X-API-Key": "sk_abc"})) == "ip:203.0.113.9"
+    assert rl.rate_limit_identity(_request({"Authorization": "Bearer sk_abc"})) == "ip:203.0.113.9"
     user_id = str(uuid.uuid4())
     token = create_access_token({"sub": user_id})
     assert rl.rate_limit_identity(_request({"Authorization": f"Bearer {token}"})) == f"user:{user_id}"

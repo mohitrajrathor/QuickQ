@@ -77,7 +77,7 @@ This skill defines the coding standards, architectural rules, and implementation
 | Runtime-tunable settings | `services/platform_settings.py` | `get_platform_settings(db)` returns `PlatformSettings` (single DB row, ~30s cache, admin-editable via `PUT /admin/settings`, validated partial updates + audit log). Read per-request knobs (models, top_k, guardrails, rate limit, agentic caps, maintenance) from here, not from env. |
 | DB | `core/database.py`, `models/`, `alembic/` | Async SQLModel + asyncpg. **Alembic owns the schema** (no `create_all`). Every model change needs a migration in the single linear chain; verify with `alembic upgrade head` + `alembic check`. |
 | Auth / access | `api/deps.py` | `get_current_user`, `get_optional_user`, `get_current_admin` (403), `get_owned_chatbot`, `get_chatbot_from_api_key` (X-API-Key or `Bearer sk_...`, SHA-256 + `hmac.compare_digest`), `maintenance_guard` (applied per router in `main.py`). |
-| Rate limiting | `core/rate_limit.py` | `Depends(rate_limit("chat"))`: Redis sliding window keyed by API key, then user, then IP. 429 + `Retry-After`/`X-RateLimit-*`. Limit from platform settings. **Fails open** if Redis is down. Auth routes have their own per-IP limit. |
+| Rate limiting | `core/rate_limit.py` | `Depends(rate_limit("chat"))`: Redis sliding window keyed by a *verified* API key (only with `by_api_key=True` on API-key routes), then user, then IP. `daily_chat_quota()` / `consume_daily()` cap per-identity daily LLM spend. 429 + `Retry-After`/`X-RateLimit-*`. Limit from platform settings. **Fails open** if Redis is down. Auth routes have their own per-IP limit. |
 | Observability | `core/metrics.py`, `core/middleware.py`, `core/logging_config.py`, `core/health.py` | JSON logs with `request_id` (X-Request-ID), Prometheus `/metrics`, `/health` (liveness), `/ready` (DB + Redis). Define new metrics only in `core/metrics.py` with the `quickq_` prefix. |
 | Usage / KPIs | `services/usage.py`, `services/admin_kpis.py`, `services/audit.py` | Every chat outcome calls `record_query(...)` (never raises) -> `query_logs`, which feeds `/admin/kpis`. Admin mutations call `add_audit_log` in the same transaction. |
 | Ingestion | `services/ingestion/{extractor,chunker,embedder,vector_store}.py`, `tasks/ingest_task.py` | `extract_pages()` keeps PDF page numbers -> `chunks.page`. URL fetch is SSRF-protected (public IPs only, pinned IP, re-validated redirects). Re-ingestion replaces a document's chunks in one transaction. |
@@ -89,7 +89,7 @@ This skill defines the coding standards, architectural rules, and implementation
 
 ### LLM: Groq only, with fallback
 - Provider is **Groq only** (no NVIDIA NIM, no `LLM_PROVIDER` switch). Primary `openai/gpt-oss-120b`, fallback `openai/gpt-oss-20b`; both overridable in platform settings.
-- `llm_provider.py` handles failover: 429 -> fallback immediately; 5xx/timeout/connection -> bounded jittered retries, then fallback; a circuit breaker routes to the fallback for a cool-down after repeated primary failures. Streaming only fails over before the first token. 400/401 are surfaced, not masked.
+- `llm_provider.py` handles failover: 429, 413 (TPM) and model-unavailable 404/400 -> fallback immediately; 5xx/timeout/connection -> bounded jittered retries, then fallback; a circuit breaker routes to the fallback for a cool-down after repeated primary failures. Streaming only fails over before the first token. 400/401 are surfaced, not masked.
 - Results always report `model`, `fallback_used` and token usage; increment `LLM_FALLBACK_TOTAL` / `LLM_TOKENS_TOTAL` through `services/rag/telemetry.py`.
 - Without `GROQ_API_KEY` the chat API returns a clean 503 (`"The language model is not configured on this server."`) and still writes a `query_logs` row. Tests must mock the LLM (`tests/test_rag_fakes.py`); never call Groq from tests.
 
@@ -99,7 +99,7 @@ This skill defines the coding standards, architectural rules, and implementation
 - `GET /api/v1/chat/web/{id}/info` -> `{id, name, access_type, agentic_enabled, default_mode, welcome_message}`.
 
 ### Admin API (`/api/v1/admin`, `get_current_admin`)
-`kpis?range=24h|7d|30d`, `users` (+PATCH, no self-demote/deactivate), `chatbots` (+PATCH), `settings` (GET/PUT), `query-logs`, `audit-logs`, `system`. Users listed in `ADMIN_EMAILS` become admins at register and at startup. Lists accept `page` (1-based) and `page_size` (<=100) and return `{items, total}`.
+`kpis?range=24h|7d|30d`, `users` (+PATCH, no self-demote/deactivate), `chatbots` (+PATCH), `settings` (GET/PUT), `query-logs`, `audit-logs`, `system`. Sign-up never grants admin (emails are unverified); promote with `scripts/promote_admin.py`. Lists accept `page` (1-based) and `page_size` (<=100) and return `{items, total}`.
 
 ### Async Background Tasks
 - Celery + Redis for ingestion (`tasks.ingest_document`) and RAGAS eval (`tasks.run_eval`); tasks register via `include=` in `celery_app.py`. Workers use `NullPool` because each task runs its own event loop.
