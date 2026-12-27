@@ -56,6 +56,9 @@ VARIANTS: dict[str, tuple[str, dict | None]] = {
     "standard_dense": ("standard", {"hybrid_search_enabled": False, "rerank_enabled": False}),
     "standard_hybrid_norerank": ("standard", {"hybrid_search_enabled": True, "rerank_enabled": False}),
 }
+# Conservative primary-model (gpt-oss-120b) calls per question: standard = 1 answer call;
+# agentic = up to agentic_max_steps tool-calling turns + the answer (measured avg 4.4 steps/question).
+PRIMARY_CALLS_PER_QUESTION = {"standard": 1, "agentic": 5}
 SETTINGS_CACHE_WAIT_SECONDS = 32  # platform settings are cached ~30s per API process
 METRICS = ("faithfulness", "answer_relevancy", "context_precision", "context_recall")
 
@@ -70,6 +73,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--variants", default="standard,agentic",
                    help=f"Comma list from: {', '.join(VARIANTS)}")
     p.add_argument("--limit", type=int, default=0, help="Only the first N questions (0 = all)")
+    p.add_argument("--max-primary-calls", type=int, default=0,
+                   help="Abort before any request if the estimated primary-model calls exceed this "
+                        "(keep a reserve of the ~100/day Groq quota for the live demo; 0 = no cap)")
+    p.add_argument("--ids", default="", help="Comma list of question ids to run (e.g. a stratified subset)")
     p.add_argument("--chat-rpm", type=float, default=8.0,
                    help="Max chat requests per minute (keeps under API rate limit and Groq RPM)")
     p.add_argument("--timeout", type=float, default=120.0, help="Per chat request timeout (s)")
@@ -218,12 +225,14 @@ async def score_records(records: list[dict]) -> dict:
     ]
 
     def _attach(index: int, score) -> None:
-        targets[index]["scores"] = score.scores
+        targets[index]["scores"] = {**targets[index].get("scores", {}), **score.scores}
+        targets[index]["judge_model"] = evaluator.judge_model
         if score.errors:
             targets[index]["score_errors"] = score.errors
         print(f"  scored {targets[index]['id']}: {score.scores}", flush=True)
 
-    meta = {"judge_model": evaluator.judge_model, "ragas_version": engine.ragas_version(), "complete": True}
+    meta = {"judge_model": evaluator.judge_model, "ragas_version": engine.ragas_version(), "complete": True,
+            "metrics_scored": list(evaluator.metric_names)}
     try:
         await evaluator.score_many(samples, on_result=_attach)
     except engine.JudgeQuotaExhaustedError as exc:
@@ -287,7 +296,7 @@ def render_markdown(report: dict) -> str:
         "",
         f"- Questions: {meta['n_questions']} ({meta['question_types']})",
         f"- Judge: `{meta.get('judge_model')}` via ragas {meta.get('ragas_version')}"
-        f"{'' if meta.get('scoring_complete', True) else ' (PARTIAL: judge quota ran out)'}",
+        f"{'' if meta.get('scoring_complete', True) else ' (PARTIAL: judge quota ran out or metrics skipped)'}",
         f"- Target: `{meta['api_host']}`, chatbot `{meta['chatbot_id']}`",
         "- Latency is client-side wall clock (includes network). RAGAS scores cover answerable questions only;",
         "  unanswerable questions are scored by refusal accuracy.",
@@ -313,6 +322,8 @@ def frontend_metrics(report: dict) -> dict:
         "judge_model": meta.get("judge_model"),
         "ragas_version": meta.get("ragas_version"),
         "scoring_complete": meta.get("scoring_complete", True),
+        "metrics_scored": meta.get("metrics_scored"),
+        "metrics_complete": meta.get("metrics_complete"),
         "modes": {name: {k: s.get(k) for k in keys} for name, s in report["variants"].items()},
     }
 
@@ -354,6 +365,15 @@ def _plan(args: argparse.Namespace, questions: list[dict], variants: list[str]) 
     if needs_admin:
         print(f"Variants needing admin settings changes: {needs_admin} (admin: {args.admin_email or '<missing>'})")
     print("Scoring: " + ("skipped" if args.skip_scoring else "ragas on answerable questions; refusal check on unanswerable"))
+    primary_calls = estimate_primary_calls(questions, variants)
+    print(f"Estimated primary-model calls: ~{primary_calls} (plus 1 prompt-guard call per question and variant)")
+    if args.max_primary_calls and primary_calls > args.max_primary_calls:
+        raise SystemExit(f"Estimated {primary_calls} primary-model calls exceeds --max-primary-calls "
+                         f"{args.max_primary_calls}; use --limit/--ids or fewer variants.")
+
+
+def estimate_primary_calls(questions: list[dict], variants: list[str]) -> int:
+    return sum(PRIMARY_CALLS_PER_QUESTION[VARIANTS[v][0]] for v in variants) * len(questions)
 
 
 def _validate(args: argparse.Namespace, variants: list[str]) -> None:
@@ -374,6 +394,13 @@ async def run(args: argparse.Namespace) -> None:
         collected, meta = report["records"], report["meta"]
     else:
         questions = load_testset(args.testset)
+        if args.ids:
+            wanted = [i.strip() for i in args.ids.split(",") if i.strip()]
+            by_id = {q["id"]: q for q in questions}
+            missing = [i for i in wanted if i not in by_id]
+            if missing:
+                raise SystemExit(f"Unknown question ids: {missing}")
+            questions = [by_id[i] for i in wanted]
         if args.limit:
             questions = questions[: args.limit]
         _plan(args, questions, variants)
@@ -390,13 +417,19 @@ async def run(args: argparse.Namespace) -> None:
             "api_host": httpx.URL(args.api_url).host,
             "chatbot_id": args.chatbot_id,
             "testset": args.testset.name,
+            "question_ids": [q["id"] for q in questions],
         }
     if not args.skip_scoring:
+        judge_complete = True  # recomputed on every scoring pass (a resumed run can complete)
         for name, records in collected.items():
             print(f"Scoring {name} ...", flush=True)
             judge = await score_records(records)
-            meta.update(judge_model=judge["judge_model"], ragas_version=judge["ragas_version"])
-            meta["scoring_complete"] = meta.get("scoring_complete", True) and judge["complete"]
+            meta.update(judge_model=judge["judge_model"], ragas_version=judge["ragas_version"],
+                        metrics_scored=judge["metrics_scored"])
+            judge_complete = judge_complete and judge["complete"]
+        # Complete only when the judge finished AND every RAGAS metric was scored.
+        meta["metrics_complete"] = set(meta.get("metrics_scored") or ()) == set(METRICS)
+        meta["scoring_complete"] = judge_complete and meta["metrics_complete"]
     report = build_report(collected, meta)
     run_dir = write_outputs(report, args.out_dir, publish=not args.no_publish and not args.skip_scoring)
     print(render_markdown(report))
