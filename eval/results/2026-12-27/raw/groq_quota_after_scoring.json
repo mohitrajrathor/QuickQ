@@ -1,0 +1,17 @@
+{
+  "measured_at": "2026-12-27T18:53:39.515730Z",
+  "models": {
+    "qwen/qwen3.8-27b": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit-requests": "100",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "12",
+        "x-ratelimit-remaining-tokens": "7986",
+        "x-ratelimit-reset-requests": "21h7m12s",
+        "x-ratelimit-reset-tokens": "105ms"
+      },
+      "body": null
+    }
+  }
+}

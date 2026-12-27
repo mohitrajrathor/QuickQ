@@ -1,0 +1,52 @@
+landing-desktop.report.json 13.9.1 desktop {'performance': 99, 'accessibility': 100, 'best-practices': 100, 'seo': 91, 'agentic-browsing': 50}
+   LCP 0.7 s FCP 0.7 s TBT 40 ms CLS 0.019 SI 0.8 s
+   FAIL font-display-insight - Font display | Est savings of 50 ms
+   FAIL forced-reflow-insight - Forced reflow | 
+   FAIL network-dependency-tree-insight - Network dependency tree | 
+   FAIL render-blocking-insight - Render-blocking requests | Est savings of 290 ms
+   FAIL unused-javascript - Reduce unused JavaScript | Est savings of 48 KiB
+   FAIL bf-cache - Page prevented back/forward cache restoration | 1 failure reason
+   FAIL robots-txt - robots.txt is not valid | 25 errors found
+   FAIL llms-txt - llms.txt does not follow recommendations | 
+   FAIL ard-schema - ARD manifest is invalid | 
+landing-mobile.report.json 13.9.1 mobile {'performance': 89, 'accessibility': 100, 'best-practices': 100, 'seo': 91, 'agentic-browsing': 50}
+   LCP 1.8 s FCP 1.8 s TBT 400 ms CLS 0 SI 1.9 s
+   FAIL total-blocking-time - Total Blocking Time | 400 ms
+   FAIL font-display-insight - Font display | Est savings of 50 ms
+   FAIL forced-reflow-insight - Forced reflow | 
+   FAIL network-dependency-tree-insight - Network dependency tree | 
+   FAIL render-blocking-insight - Render-blocking requests | Est savings of 780 ms
+   FAIL interactive - Time to Interactive | 4.4 s
+   FAIL max-potential-fid - Max Potential First Input Delay | 270 ms
+   FAIL unused-javascript - Reduce unused JavaScript | Est savings of 48 KiB
+   FAIL bf-cache - Page prevented back/forward cache restoration | 1 failure reason
+   FAIL robots-txt - robots.txt is not valid | 25 errors found
+   FAIL llms-txt - llms.txt does not follow recommendations | 
+   FAIL ard-schema - ARD manifest is invalid | 
+login-desktop.report.json 13.9.1 desktop {'performance': 99, 'accessibility': 93, 'best-practices': 100, 'seo': 91, 'agentic-browsing': 25}
+   LCP 0.8 s FCP 0.8 s TBT 10 ms CLS 0 SI 0.8 s
+   FAIL font-display-insight - Font display | Est savings of 100 ms
+   FAIL network-dependency-tree-insight - Network dependency tree | 
+   FAIL render-blocking-insight - Render-blocking requests | Est savings of 330 ms
+   FAIL unused-javascript - Reduce unused JavaScript | Est savings of 51 KiB
+   FAIL bf-cache - Page prevented back/forward cache restoration | 1 failure reason
+   FAIL aria-allowed-attr - `[aria-*]` attributes do not match their roles | 
+   FAIL robots-txt - robots.txt is not valid | 25 errors found
+   FAIL agent-accessibility-tree - Accessibility tree is not well-formed | 
+   FAIL llms-txt - llms.txt does not follow recommendations | 
+   FAIL ard-schema - ARD manifest is invalid | 
+login-mobile.report.json 13.9.1 mobile {'performance': 93, 'accessibility': 93, 'best-practices': 100, 'seo': 91, 'agentic-browsing': 25}
+   LCP 2.0 s FCP 2.0 s TBT 250 ms CLS 0 SI 2.1 s
+   FAIL first-contentful-paint - First Contentful Paint | 2.0 s
+   FAIL total-blocking-time - Total Blocking Time | 250 ms
+   FAIL font-display-insight - Font display | Est savings of 80 ms
+   FAIL network-dependency-tree-insight - Network dependency tree | 
+   FAIL render-blocking-insight - Render-blocking requests | Est savings of 860 ms
+   FAIL max-potential-fid - Max Potential First Input Delay | 250 ms
+   FAIL unused-javascript - Reduce unused JavaScript | Est savings of 51 KiB
+   FAIL bf-cache - Page prevented back/forward cache restoration | 1 failure reason
+   FAIL aria-allowed-attr - `[aria-*]` attributes do not match their roles | 
+   FAIL robots-txt - robots.txt is not valid | 25 errors found
+   FAIL agent-accessibility-tree - Accessibility tree is not well-formed | 
+   FAIL llms-txt - llms.txt does not follow recommendations | 
+   FAIL ard-schema - ARD manifest is invalid | 

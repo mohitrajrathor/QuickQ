@@ -1,0 +1,149 @@
+[
+  {
+    "insertId": "6b3152e7000cf1d46b8d4b53",
+    "labels": {
+      "app": "quickq",
+      "commit": "74d0330",
+      "instanceId": "00589257eb5db223c589a4e4fc116daf8b6719cd976694958fe60cb8cf26dffb60752f7609afd5cc8c627ccd51f1700d3bdedb2a2679a04476dcf4cbe702550a4a8adbe6210d9bbe6e6c77d32b0f2c9ce6e297f012103d2da3",
+      "placeholder": "true"
+    },
+    "logName": "projects/quickq-519015/logs/run.googleapis.com%2Fvarlog%2Fsystem",
+    "receiveTimestamp": "2026-12-27T18:03:19.851673675Z",
+    "resource": {
+      "labels": {
+        "configuration_name": "quickq-api",
+        "location": "asia-south1",
+        "project_id": "quickq-519015",
+        "revision_name": "quickq-api-00004-gmp",
+        "service_name": "quickq-api"
+      },
+      "type": "cloud_run_revision"
+    },
+    "severity": "INFO",
+    "textPayload": "STARTUP HTTP probe succeeded after 7 attempts for container \"quickq-api-1\" on port 8000 path \"/health\".",
+    "timestamp": "2026-12-27T18:03:19.848340Z"
+  },
+  {
+    "insertId": "6b3152c80006d16b741283e4",
+    "labels": {
+      "app": "quickq",
+      "commit": "74d0330",
+      "instanceId": "00589257eb5db223c589a4e4fc116daf8b6719cd976694958fe60cb8cf26dffb60752f7609afd5cc8c627ccd51f1700d3bdedb2a2679a04476dcf4cbe702550a4a8adbe6210d9bbe6e6c77d32b0f2c9ce6e297f012103d2da3",
+      "placeholder": "true",
+      "scaling_reason": "MANUAL_OR_CUSTOMER_MIN_INSTANCE"
+    },
+    "logName": "projects/quickq-519015/logs/run.googleapis.com%2Fvarlog%2Fsystem",
+    "receiveTimestamp": "2026-12-27T18:02:48.450183041Z",
+    "resource": {
+      "labels": {
+        "configuration_name": "quickq-api",
+        "location": "asia-south1",
+        "project_id": "quickq-519015",
+        "revision_name": "quickq-api-00004-gmp",
+        "service_name": "quickq-api"
+      },
+      "type": "cloud_run_revision"
+    },
+    "severity": "INFO",
+    "textPayload": "Starting new instance. Reason: MANUAL_OR_CUSTOMER_MIN_INSTANCE - Instance started because of customer-configured min-instances or manual scaling.",
+    "timestamp": "2026-12-27T18:02:48.446827Z"
+  },
+  {
+    "insertId": "6b31513d000c614d051f04e3",
+    "labels": {
+      "app": "quickq",
+      "commit": "9b340c3",
+      "instanceId": "00589257ebb1106bcb6a3541df5ae3b7ceb82107f741a9e5f903fc57bcd47ccb20c096bc69811d3114eb3dc4abe705a5367a9339e1073a6cf4264ba1cb17c4f14960a70b0375bd42137d7ba3c0322404a3141edd6f4176a338",
+      "placeholder": "true"
+    },
+    "logName": "projects/quickq-519015/logs/run.googleapis.com%2Fvarlog%2Fsystem",
+    "receiveTimestamp": "2026-12-27T17:56:13.815261943Z",
+    "resource": {
+      "labels": {
+        "configuration_name": "quickq-api",
+        "location": "asia-south1",
+        "project_id": "quickq-519015",
+        "revision_name": "quickq-api-00003-wrm",
+        "service_name": "quickq-api"
+      },
+      "type": "cloud_run_revision"
+    },
+    "severity": "INFO",
+    "textPayload": "STARTUP HTTP probe succeeded after 7 attempts for container \"quickq-api-1\" on port 8000 path \"/health\".",
+    "timestamp": "2026-12-27T17:56:13.811341Z"
+  },
+  {
+    "insertId": "6b31511e0007f0f5607762f0",
+    "labels": {
+      "app": "quickq",
+      "commit": "9b340c3",
+      "instanceId": "00589257ebb1106bcb6a3541df5ae3b7ceb82107f741a9e5f903fc57bcd47ccb20c096bc69811d3114eb3dc4abe705a5367a9339e1073a6cf4264ba1cb17c4f14960a70b0375bd42137d7ba3c0322404a3141edd6f4176a338",
+      "placeholder": "true",
+      "scaling_reason": "MANUAL_OR_CUSTOMER_MIN_INSTANCE"
+    },
+    "logName": "projects/quickq-519015/logs/run.googleapis.com%2Fvarlog%2Fsystem",
+    "receiveTimestamp": "2026-12-27T17:55:42.525163975Z",
+    "resource": {
+      "labels": {
+        "configuration_name": "quickq-api",
+        "location": "asia-south1",
+        "project_id": "quickq-519015",
+        "revision_name": "quickq-api-00003-wrm",
+        "service_name": "quickq-api"
+      },
+      "type": "cloud_run_revision"
+    },
+    "severity": "INFO",
+    "textPayload": "Starting new instance. Reason: MANUAL_OR_CUSTOMER_MIN_INSTANCE - Instance started because of customer-configured min-instances or manual scaling.",
+    "timestamp": "2026-12-27T17:55:42.520437Z"
+  },
+  {
+    "insertId": "6b314fbb000b8476879775f0",
+    "labels": {
+      "app": "quickq",
+      "commit": "5b25e0b",
+      "instanceId": "00589257eb2e750f879d5ee24fcc092dd6dfd9a45df0ca157a5878699de29a7ae606c8b00bf298b9f98c952322259e6edaca3c573c4b2d2545bd6a4e2306315c27f6d5e309da64c3fde33181e0fa6d9cf6dfae2fe34b19e051c91524",
+      "placeholder": "true"
+    },
+    "logName": "projects/quickq-519015/logs/run.googleapis.com%2Fvarlog%2Fsystem",
+    "receiveTimestamp": "2026-12-27T17:49:47.757970698Z",
+    "resource": {
+      "labels": {
+        "configuration_name": "quickq-api",
+        "location": "asia-south1",
+        "project_id": "quickq-519015",
+        "revision_name": "quickq-api-00002-mm5",
+        "service_name": "quickq-api"
+      },
+      "type": "cloud_run_revision"
+    },
+    "severity": "INFO",
+    "textPayload": "STARTUP HTTP probe succeeded after 5 attempts for container \"quickq-api-1\" on port 8000 path \"/health\".",
+    "timestamp": "2026-12-27T17:49:47.754806Z"
+  },
+  {
+    "insertId": "6b314fa6000a7818f0de7020",
+    "labels": {
+      "app": "quickq",
+      "commit": "5b25e0b",
+      "instanceId": "00589257eb2e750f879d5ee24fcc092dd6dfd9a45df0ca157a5878699de29a7ae606c8b00bf298b9f98c952322259e6edaca3c573c4b2d2545bd6a4e2306315c27f6d5e309da64c3fde33181e0fa6d9cf6dfae2fe34b19e051c91524",
+      "placeholder": "true",
+      "scaling_reason": "DEPLOYMENT_ROLLOUT"
+    },
+    "logName": "projects/quickq-519015/logs/run.googleapis.com%2Fvarlog%2Fsystem",
+    "receiveTimestamp": "2026-12-27T17:49:26.692094447Z",
+    "resource": {
+      "labels": {
+        "configuration_name": "quickq-api",
+        "location": "asia-south1",
+        "project_id": "quickq-519015",
+        "revision_name": "quickq-api-00002-mm5",
+        "service_name": "quickq-api"
+      },
+      "type": "cloud_run_revision"
+    },
+    "severity": "INFO",
+    "textPayload": "Starting new instance. Reason: DEPLOYMENT_ROLLOUT - Instance started due to traffic shifting between revisions due to deployment, traffic split adjustment, or deployment health check.",
+    "timestamp": "2026-12-27T17:49:26.686104Z"
+  }
+]

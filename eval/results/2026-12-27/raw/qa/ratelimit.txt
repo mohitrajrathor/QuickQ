@@ -1,0 +1,18 @@
+== /health burst x30
+200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 
+(no ratelimit headers on /health above if blank)
+== bad login burst x13
+401 
+401 
+401 
+401 
+401 
+401 
+401 
+401 
+401 
+401 
+429 retry-after: 24 x-ratelimit-remaining: 0 
+429 retry-after: 24 x-ratelimit-remaining: 0 
+429 retry-after: 24 x-ratelimit-remaining: 0 
+{"detail":"Rate limit exceeded. Please slow down and retry shortly."}

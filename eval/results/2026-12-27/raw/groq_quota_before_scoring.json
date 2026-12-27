@@ -1,0 +1,29 @@
+{
+  "measured_at": "2026-12-27T18:44:00.807753Z",
+  "models": {
+    "qwen/qwen3.8-27b": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit-requests": "100",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "43",
+        "x-ratelimit-remaining-tokens": "7986",
+        "x-ratelimit-reset-requests": "13h40m47.999s",
+        "x-ratelimit-reset-tokens": "105ms"
+      },
+      "body": null
+    },
+    "openai/gpt-oss-20b": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit-requests": "100",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "98",
+        "x-ratelimit-remaining-tokens": "7927",
+        "x-ratelimit-reset-requests": "28m48s",
+        "x-ratelimit-reset-tokens": "547ms"
+      },
+      "body": null
+    }
+  }
+}

@@ -1,0 +1,22 @@
+# fresh connection per request (new TCP+TLS): time_connect time_appconnect time_starttransfer time_total
+200 0.032864 0.106386 0.245951 0.246040
+200 0.034859 0.112158 0.268488 0.268609
+200 0.045049 0.120403 0.264145 0.264199
+200 0.036864 0.107782 0.249959 0.250066
+200 0.024383 0.077056 0.194401 0.194488
+200 0.034522 0.115000 0.256995 0.257083
+200 0.036944 0.112325 0.254182 0.254299
+200 0.038312 0.109143 0.251252 0.251314
+200 0.040378 0.113759 0.251309 0.251420
+200 0.034844 0.108215 0.247739 0.247817
+# warm keep-alive (one curl, 10 URLs reusing the connection): time_total per request
+200 1 0.286889
+{"status":"ok","db":"ok","redis":"ok"}200 0 0.089921
+{"status":"ok","db":"ok","redis":"ok"}200 0 0.206748
+{"status":"ok","db":"ok","redis":"ok"}200 0 0.088082
+{"status":"ok","db":"ok","redis":"ok"}200 0 0.083828
+{"status":"ok","db":"ok","redis":"ok"}200 0 0.081894
+{"status":"ok","db":"ok","redis":"ok"}200 0 0.077688
+{"status":"ok","db":"ok","redis":"ok"}200 0 0.161658
+{"status":"ok","db":"ok","redis":"ok"}200 0 0.149325
+{"status":"ok","db":"ok","redis":"ok"}200 0 0.059301

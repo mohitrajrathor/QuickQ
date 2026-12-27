@@ -1,0 +1,31 @@
+== Origin https://evil.example.com
+HTTP/2 400 
+vary: Origin
+access-control-allow-methods: GET, POST, PUT, PATCH, DELETE, OPTIONS
+access-control-max-age: 600
+access-control-allow-headers: Accept, Accept-Language, Authorization, Content-Language, Content-Type, X-API-Key, X-Request-ID
+access-control-allow-credentials: true
+content-type: text/plain; charset=utf-8
+x-cloud-trace-context: 3132cb1357919ecb0a710053f63be27d;o=1
+date: Sun, 27 Dec 2026 18:01:11 GMT
+server: Google Frontend
+content-length: 22
+alt-svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+
+== Origin https://quickq.vercel.app
+HTTP/2 200 
+vary: Origin
+access-control-allow-methods: GET, POST, PUT, PATCH, DELETE, OPTIONS
+access-control-max-age: 600
+access-control-allow-headers: Accept, Accept-Language, Authorization, Content-Language, Content-Type, X-API-Key, X-Request-ID
+access-control-allow-credentials: true
+access-control-allow-origin: https://quickq.vercel.app
+content-type: text/plain; charset=utf-8
+x-cloud-trace-context: 0c4b246da32b15f07bba56720b1eba75
+date: Sun, 27 Dec 2026 18:01:11 GMT
+server: Google Frontend
+content-length: 2
+alt-svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+
+access-control-allow-credentials: true
+access-control-expose-headers: X-Request-ID, Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining
