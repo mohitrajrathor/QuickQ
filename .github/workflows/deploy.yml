@@ -1,0 +1,208 @@
+name: Deploy
+
+# Runs after CI succeeds on main (or manually). Auth is keyless via Workload
+# Identity Federation; all identifiers come from repo variables set by infra/setup.sh.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      skip_worker:
+        description: Skip the worker VM update
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  REGION: ${{ vars.GCP_REGION }}
+  ZONE: ${{ vars.GCP_ZONE }}
+  SERVICE: ${{ vars.CLOUD_RUN_SERVICE }}
+  MIGRATE_JOB: ${{ vars.MIGRATE_JOB }}
+  RUNTIME_SA: ${{ vars.RUNTIME_SA }}
+  CLOUDSQL_INSTANCE: ${{ vars.CLOUDSQL_INSTANCE }}
+  WORKER_VM: ${{ vars.WORKER_VM }}
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  backend:
+    name: Backend - build, migrate, deploy
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment:
+      name: production
+      url: ${{ steps.url.outputs.api_url }}
+    outputs:
+      api_url: ${{ steps.url.outputs.api_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.DEPLOYER_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Image name
+        run: echo "IMAGE=${REGION}-docker.pkg.dev/${PROJECT_ID}/${{ vars.AR_REPO }}/quickq-api:${SHA}" >> "$GITHUB_ENV"
+
+      - run: gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build + push backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          build-contexts: demo_kb=eval/datasets/quickq_kb
+          push: true
+          tags: |
+            ${{ env.IMAGE }}
+            ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ vars.AR_REPO }}/quickq-api:latest
+          build-args: GIT_SHA=${{ env.SHA }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
+
+      - name: Secret list (GROQ key only once it has a version)
+        run: |
+          SECRETS="DATABASE_URL=quickq-database-url:latest,REDIS_URL=quickq-redis-url:latest,SECRET_KEY=quickq-secret-key:latest"
+          if [ -n "$(gcloud secrets versions list quickq-groq-api-key --project "$PROJECT_ID" --filter=state=ENABLED --limit 1 --format='value(name)')" ]; then
+            SECRETS="${SECRETS},GROQ_API_KEY=quickq-groq-api-key:latest"
+          else
+            echo "::warning::quickq-groq-api-key has no version - API will run with LLM unconfigured"
+          fi
+          echo "SECRETS=${SECRETS}" >> "$GITHUB_ENV"
+
+      - name: Runtime env file
+        env:
+          FRONTEND_URL: ${{ vars.FRONTEND_URL }}
+          CORS_ORIGINS: ${{ vars.CORS_ORIGINS }}
+          CORS_ORIGIN_REGEX: ${{ vars.CORS_ORIGIN_REGEX }}
+          # secret (masked in public logs); comma list of emails promoted to admin
+          ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          env = {
+              "ENVIRONMENT": "production",
+              "DEBUG": "false",
+              "LOG_JSON": "true",
+              "LOG_LEVEL": "INFO",
+              "APP_VERSION": os.environ["SHA"][:7],
+              "FRONTEND_URL": os.environ.get("FRONTEND_URL") or "http://localhost:5173",
+              "BACKEND_CORS_ORIGINS": os.environ.get("CORS_ORIGINS") or os.environ.get("FRONTEND_URL") or "http://localhost:5173",
+              "ADMIN_EMAILS": os.environ.get("ADMIN_EMAILS", ""),
+              "TRUSTED_PROXY_HOPS": "1",
+          }
+          if os.environ.get("CORS_ORIGIN_REGEX"):
+              env["CORS_ORIGIN_REGEX"] = os.environ["CORS_ORIGIN_REGEX"]
+          with open("/tmp/run-env.yaml", "w") as fh:
+              for key, value in env.items():
+                  fh.write(f"{key}: {json.dumps(value)}\n")
+          PY
+
+      - name: Run database migrations (Cloud Run Job)
+        run: |
+          gcloud run jobs deploy "$MIGRATE_JOB" --project "$PROJECT_ID" --region "$REGION" \
+            --image "$IMAGE" --service-account "$RUNTIME_SA" \
+            --set-cloudsql-instances "$CLOUDSQL_INSTANCE" \
+            --set-secrets "DATABASE_URL=quickq-database-url:latest,SECRET_KEY=quickq-secret-key:latest" \
+            --env-vars-file /tmp/run-env.yaml \
+            --command alembic --args upgrade,head \
+            --cpu 1 --memory 2Gi --max-retries 0 --task-timeout 600s \
+            --execute-now --wait
+
+      - name: Deploy Cloud Run service
+        run: |
+          gcloud run deploy "$SERVICE" --project "$PROJECT_ID" --region "$REGION" \
+            --image "$IMAGE" --service-account "$RUNTIME_SA" \
+            --add-cloudsql-instances "$CLOUDSQL_INSTANCE" \
+            --network default --subnet default --vpc-egress private-ranges-only \
+            --set-secrets "$SECRETS" --env-vars-file /tmp/run-env.yaml \
+            --cpu 2 --memory 4Gi --concurrency 20 \
+            --min-instances 1 --max-instances 3 --cpu-throttling --cpu-boost \
+            --timeout 300s --port 8000 \
+            --startup-probe "httpGet.path=/health,initialDelaySeconds=0,periodSeconds=5,failureThreshold=36,timeoutSeconds=3" \
+            --liveness-probe "httpGet.path=/health,periodSeconds=30,failureThreshold=3,timeoutSeconds=5" \
+            --labels "app=quickq,commit=${SHA:0:7}" \
+            --allow-unauthenticated --quiet
+
+      - id: url
+        name: Service URL
+        run: echo "api_url=$(gcloud run services describe "$SERVICE" --project "$PROJECT_ID" --region "$REGION" --format 'value(status.url)')" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test /ready
+        run: |
+          curl -fsS --retry 12 --retry-delay 5 --retry-all-errors "${{ steps.url.outputs.api_url }}/ready"
+          echo
+          curl -fsS "${{ steps.url.outputs.api_url }}/health"
+
+  worker:
+    name: Worker VM - compose pull/up
+    needs: backend
+    if: ${{ !inputs.skip_worker }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.DEPLOYER_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Copy compose + deploy script over IAP
+        run: |
+          gcloud compute scp docker-compose.prod.yml infra/vm/deploy.sh "${WORKER_VM}:/tmp/" \
+            --project "$PROJECT_ID" --zone "$ZONE" --tunnel-through-iap \
+            --strict-host-key-checking=no --quiet
+      - name: Pull + restart worker stack
+        run: |
+          IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${{ vars.AR_REPO }}/quickq-api:${SHA}"
+          gcloud compute ssh "$WORKER_VM" --project "$PROJECT_ID" --zone "$ZONE" --tunnel-through-iap \
+            --strict-host-key-checking=no --ssh-key-expire-after=30m --quiet \
+            --command "sudo mkdir -p /opt/quickq && sudo install -m 0644 /tmp/docker-compose.prod.yml /opt/quickq/docker-compose.yml && sudo install -m 0755 /tmp/deploy.sh /opt/quickq/deploy.sh && sudo /opt/quickq/deploy.sh '${IMAGE}'"
+
+  frontend:
+    name: Frontend - Vercel production
+    needs: backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    steps:
+      - name: Skip when Vercel Git integration handles deploys
+        if: env.VERCEL_TOKEN == '' || vars.VERCEL_DEPLOY_VIA_ACTIONS != 'true'
+        run: echo "Vercel deploys via its Git integration (or VERCEL_TOKEN not set) - nothing to do."
+      - uses: actions/checkout@v4
+        if: env.VERCEL_TOKEN != '' && vars.VERCEL_DEPLOY_VIA_ACTIONS == 'true'
+        with:
+          ref: ${{ env.SHA }}
+      - uses: actions/setup-node@v4
+        if: env.VERCEL_TOKEN != '' && vars.VERCEL_DEPLOY_VIA_ACTIONS == 'true'
+        with:
+          node-version: 22
+      - name: vercel pull / build / deploy --prod
+        if: env.VERCEL_TOKEN != '' && vars.VERCEL_DEPLOY_VIA_ACTIONS == 'true'
+        run: |
+          npm i -g vercel@latest
+          vercel pull --yes --environment=production --token "$VERCEL_TOKEN"
+          vercel build --prod --token "$VERCEL_TOKEN"
+          vercel deploy --prebuilt --prod --token "$VERCEL_TOKEN"
