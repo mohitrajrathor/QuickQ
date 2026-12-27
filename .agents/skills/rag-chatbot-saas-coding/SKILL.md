@@ -1,7 +1,7 @@
 ---
 name: rag-chatbot-saas-coding
 description: >-
-  Coding standards, architecture guidelines, design philosophy, and implementation rules for the RAG Chatbot SaaS project.
+  Coding standards, architecture, API contracts and implementation rules for QuickQ, the multi-tenant RAG chatbot SaaS (Groq + fallback, agentic RAG, hybrid search, guardrails, rate limiting, admin console).
   Use this skill whenever writing, refactoring, or reviewing backend (FastAPI/Python), frontend (Vue 3/JS), background worker (Celery), or database (PostgreSQL/pgvector) code for this repository.
 ---
 
@@ -39,7 +39,7 @@ This skill defines the coding standards, architectural rules, and implementation
 
 ### Error Handling & Logging
 - Wrap all external network/DB calls (LLM API, pgvector queries, file reads) in `try/except`.
-- Catch specific exceptions (e.g., `groq.APIError`, `SQLAlchemyError`). Never use bare `except:`.
+- Catch specific exceptions (e.g., `groq.APIError`, `SQLAlchemyError`). Never use bare `except:`. Never log secrets (API keys, tokens, passwords).
 - Log failures with context and return standard HTTP exceptions (`HTTPException`).
 
 ### FastAPI Route Handlers
@@ -70,33 +70,65 @@ This skill defines the coding standards, architectural rules, and implementation
 
 ## 4. Architectural & Component Guidelines
 
-### RAG Pipeline & Ingestion Scope
-- **Text Extraction**: PDF, DOCX, TXT, and Web URLs. Flag scanned PDFs as unsupported.
-- **Chunking**: Use `RecursiveCharacterTextSplitter` (default: `chunk_size=512`, `chunk_overlap=50`).
-- **Embeddings**: Local HuggingFace sentence transformer (`BAAI/bge-small-en-v1.5`, 384 dimensions).
-- **Vector Storage**: Self-hosted PostgreSQL with `pgvector` (`chunks` table). Query via cosine similarity (`<=>`) filtered by `chatbot_id` UUID with HNSW index.
-- **LLM Abstraction**: Wrap LLM calls behind an `LLMProvider` interface to support switching between `groq` (`llama-3.3-70b-versatile`) and `nim` (`meta/llama-3.1-70b-instruct`) via environment variables (`LLM_PROVIDER`).
-- **Guardrails**: Apply input and output toxicity classification using HuggingFace (`unitary/toxic-bert`) loaded in memory at app startup.
-- **Stateless RAG Queries**: Query pipeline does not maintain or pass past conversation context to the LLM.
+### Module map (backend/app)
+| Area | Module(s) | Notes |
+| --- | --- | --- |
+| Settings | `core/config.py` | Pydantic settings from env. RAG-specific knobs live in the `# --- RAG settings ---` block. Production refuses to start with a weak `SECRET_KEY` or `DEBUG=true`. |
+| Runtime-tunable settings | `services/platform_settings.py` | `get_platform_settings(db)` returns `PlatformSettings` (single DB row, ~30s cache, admin-editable via `PUT /admin/settings`, validated partial updates + audit log). Read per-request knobs (models, top_k, guardrails, rate limit, agentic caps, maintenance) from here, not from env. |
+| DB | `core/database.py`, `models/`, `alembic/` | Async SQLModel + asyncpg. **Alembic owns the schema** (no `create_all`). Every model change needs a migration in the single linear chain; verify with `alembic upgrade head` + `alembic check`. |
+| Auth / access | `api/deps.py` | `get_current_user`, `get_optional_user`, `get_current_admin` (403), `get_owned_chatbot`, `get_chatbot_from_api_key` (X-API-Key or `Bearer sk_...`, SHA-256 + `hmac.compare_digest`), `maintenance_guard` (applied per router in `main.py`). |
+| Rate limiting | `core/rate_limit.py` | `Depends(rate_limit("chat"))`: Redis sliding window keyed by API key, then user, then IP. 429 + `Retry-After`/`X-RateLimit-*`. Limit from platform settings. **Fails open** if Redis is down. Auth routes have their own per-IP limit. |
+| Observability | `core/metrics.py`, `core/middleware.py`, `core/logging_config.py`, `core/health.py` | JSON logs with `request_id` (X-Request-ID), Prometheus `/metrics`, `/health` (liveness), `/ready` (DB + Redis). Define new metrics only in `core/metrics.py` with the `quickq_` prefix. |
+| Usage / KPIs | `services/usage.py`, `services/admin_kpis.py`, `services/audit.py` | Every chat outcome calls `record_query(...)` (never raises) -> `query_logs`, which feeds `/admin/kpis`. Admin mutations call `add_audit_log` in the same transaction. |
+| Ingestion | `services/ingestion/{extractor,chunker,embedder,vector_store}.py`, `tasks/ingest_task.py` | `extract_pages()` keeps PDF page numbers -> `chunks.page`. URL fetch is SSRF-protected (public IPs only, pinned IP, re-validated redirects). Re-ingestion replaces a document's chunks in one transaction. |
+| Retrieval | `services/rag/{retriever,reranker}.py` | Dense pgvector cosine (HNSW) + Postgres full-text (`chunks.content_tsv`, GIN) fused with reciprocal rank fusion; optional flashrank rerank. BGE query prefix on queries. Toggles: `hybrid_search_enabled`, `rerank_enabled`, `top_k`. |
+| Generation | `services/rag/{pipeline,prompt_builder,llm_provider}.py` | `run_chat(db, chatbot, ChatRequest, ...)` is the single entry point (routes and eval use it). Numbered sources, inline `[n]` citations, per-request canary. Follow-ups are rewritten to standalone questions with the small model using client-sent `history` (max 10 turns). |
+| Agentic mode | `services/rag/agent.py` | Bounded Groq tool-calling loop (`search_knowledge_base`, `final_answer`) capped by `agentic_max_steps`; emits `plan/search/rewrite/reflect/answer` steps; final answer reuses the standard generator so citations, streaming and output guardrails are shared. |
+| Guardrails | `services/guardrails/{classifier,injection,guard}.py` | Input: toxic-bert (all labels, `toxicity_threshold`) + prompt-injection patterns over message and history. Output: canary / system-prompt leak check. Streaming releases text sentence-by-sentence only after checks pass. |
+| Eval | `services/eval/*`, `tasks/eval_task.py`, `eval/` | Real RAGAS (>=0.4.4): Faithfulness, ResponseRelevancy, LLMContextPrecisionWithReference, LLMContextRecall with a Groq judge, throttled + disk-cached + resumable. `eval/run_benchmark.py` and `eval/retrieval_eval.py` produce the only numbers allowed in README/landing (`eval/publish_metrics.py`). |
+
+### LLM: Groq only, with fallback
+- Provider is **Groq only** (no NVIDIA NIM, no `LLM_PROVIDER` switch). Primary `openai/gpt-oss-120b`, fallback `openai/gpt-oss-20b`; both overridable in platform settings.
+- `llm_provider.py` handles failover: 429 -> fallback immediately; 5xx/timeout/connection -> bounded jittered retries, then fallback; a circuit breaker routes to the fallback for a cool-down after repeated primary failures. Streaming only fails over before the first token. 400/401 are surfaced, not masked.
+- Results always report `model`, `fallback_used` and token usage; increment `LLM_FALLBACK_TOTAL` / `LLM_TOKENS_TOTAL` through `services/rag/telemetry.py`.
+- Without `GROQ_API_KEY` the chat API returns a clean 503 (`"The language model is not configured on this server."`) and still writes a `query_logs` row. Tests must mock the LLM (`tests/test_rag_fakes.py`); never call Groq from tests.
+
+### Chat API contract
+- `POST /api/v1/chat/{id}` (API key) and `POST /api/v1/chat/web/{id}` (public, or Bearer for restricted bots; owner always allowed). Body `{message (1..4000), mode?: standard|agentic, history?: [{role, content}] (<=10), stream?: bool}`.
+- JSON response `{answer, sources:[{id, content, source, page, score}], mode, model, fallback_used, latency_ms, steps, blocked}`. SSE (`text/event-stream`) events: `step`, `sources`, `token {t}`, `done {mode, model, fallback_used, latency_ms, blocked, message?}`, `error {message}` (no `done` after `error`). When `done.blocked` is true the client replaces streamed text with `done.message`.
+- `GET /api/v1/chat/web/{id}/info` -> `{id, name, access_type, agentic_enabled, default_mode, welcome_message}`.
+
+### Admin API (`/api/v1/admin`, `get_current_admin`)
+`kpis?range=24h|7d|30d`, `users` (+PATCH, no self-demote/deactivate), `chatbots` (+PATCH), `settings` (GET/PUT), `query-logs`, `audit-logs`, `system`. Users listed in `ADMIN_EMAILS` become admins at register and at startup. Lists accept `page` (1-based) and `page_size` (<=100) and return `{items, total}`.
 
 ### Async Background Tasks
-- Use Celery with Redis for long-running processes: document ingestion (`ingest_document`) and RAGAS evaluation (`run_eval`).
-- Frontend polls task status endpoints rather than blocking on API calls.
+- Celery + Redis for ingestion (`tasks.ingest_document`) and RAGAS eval (`tasks.run_eval`); tasks register via `include=` in `celery_app.py`. Workers use `NullPool` because each task runs its own event loop.
+- `TASKS_INLINE=true` runs them in-process (tests, single-container deploys). Frontend polls status endpoints.
 
 ### Security & Access Controls
-- Store password hashes with `bcrypt`.
-- Hash API keys with SHA-256 before saving to DB. Show plaintext keys to users only once.
-- Enforce strict user data isolation at the service layer (users can only query/modify their own chatbots and documents).
+- bcrypt password hashes (8..72 bytes), identical error + timing for unknown email vs wrong password.
+- API keys: SHA-256 hash stored, `key_prefix` for display, plaintext shown once.
+- Strict tenant isolation in every query (owner checks via `get_owned_chatbot`).
+- Uploads: size cap (413), extension + magic-byte check (pdf/docx/txt/md), per-chatbot doc limit, per-user storage cap.
+- Security headers + strict CORS allowlist (`BACKEND_CORS_ORIGINS`, `CORS_ORIGIN_REGEX`); `/docs` off in production unless `DOCS_ENABLED`.
+
+### Deployment
+- Backend: Docker image (CPU-only torch, models baked in, non-root) -> Artifact Registry -> Cloud Run `quickq-api` (project `quickq-519015`, region `asia-south1`) with Cloud SQL Postgres 16 + pgvector. Migrations run as Cloud Run job `quickq-migrate` before each deploy. Celery worker + Redis run on VM `quickq-worker`. See `infra/README.md`.
+- Frontend: Vercel (`frontend/vercel.json`, SPA rewrites, strict CSP: keep scripts external, no inline `<script>`).
+- CI (`.github/workflows/ci.yml`): ruff, alembic upgrade, pytest with coverage, frontend lint + build, Docker build + smoke. Deploy (`deploy.yml`) runs after CI on `main` via Workload Identity Federation.
+- Dependencies: Python via `uv` (`uv lock`, then regenerate `requirements.txt` with `uv export`); frontend lockfile must be generated with Node 22 / npm 10 (`npm ci` in CI fails otherwise).
 
 ---
 
 ## 5. Project-Wide Strict Rules
 
-1. **Zero Hardcoding**: All secrets, model names, API keys, URLs, and thresholds must come from environment variables (`core/config.py` / `.env`).
-2. **Clean Debugging**: Remove all `print()` statements and `console.log()` before committing code.
-3. **Modular File Structure**: One file per logical unit (e.g., `extractor.py`, `chunker.py`, `embedder.py`).
-4. **No Dead Code**: Remove unused functions or draft code immediately.
-5. **Forbidden Anti-Patterns**:
+1. **Zero Hardcoding**: Secrets, URLs and infra config come from env (`core/config.py`); runtime-tunable knobs (models, thresholds, limits, feature toggles) come from `PlatformSettings`.
+2. **Tests**: Every change keeps `uv run pytest` and `uv run ruff check .` green. DB tests run when `TEST_DATABASE_URL` is set (conftest runs `alembic upgrade head`). Mock the LLM.
+3. **No invented metrics**: README/landing numbers come only from committed result files produced by `eval/` scripts.
+4. **Clean Debugging**: Remove all `print()` statements and `console.log()` before committing code.
+5. **Modular File Structure**: One file per logical unit (e.g., `extractor.py`, `chunker.py`, `embedder.py`).
+6. **No Dead Code**: Remove unused functions or draft code immediately.
+7. **Forbidden Anti-Patterns**:
    - Do NOT implement repository patterns over SQLAlchemy for v1.
    - Do NOT create factory-of-factories, metaclasses, or custom decorator protocols.
    - Do NOT add redundant docstrings or `__repr__` methods to every class.
