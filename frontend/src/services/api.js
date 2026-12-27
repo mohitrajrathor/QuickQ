@@ -1,97 +1,85 @@
 import axios from 'axios'
+import { API_BASE_URL } from './config'
+import { tokens } from './tokens'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1'
+export { API_BASE_URL }
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  timeout: 60_000,
+  headers: { 'Content-Type': 'application/json' },
 })
 
-// Request Interceptor: Attach JWT Access Token
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('access_token')
-    if (token && !config.headers.Authorization) {
-      config.headers.Authorization = `Bearer ${token}`
-    }
-    return config
-  },
-  (error) => Promise.reject(error)
-)
+const AUTH_PATHS = ['/auth/login', '/auth/register', '/auth/refresh']
 
-// Response Interceptor: Handle 401 & Token Refresh
-let isRefreshing = false
-let failedQueue = []
+api.interceptors.request.use((config) => {
+  const token = tokens.access
+  if (token && !config.headers.Authorization) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
 
-const processQueue = (error, token = null) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error)
-    } else {
-      prom.resolve(token)
+let refreshPromise = null
+
+/**
+ * Exchange the refresh token for a new access token.
+ * Shared by axios and fetch-based (SSE) callers; concurrent calls share one request.
+ * Resolves to the new access token or throws.
+ */
+export function refreshAccessToken() {
+  if (refreshPromise) return refreshPromise
+  const refreshToken = tokens.refresh
+  if (!refreshToken) return Promise.reject(new Error('No refresh token'))
+
+  refreshPromise = (async () => {
+    let res
+    try {
+      res = await axios.post(`${API_BASE_URL}/auth/refresh`, { refresh_token: refreshToken })
+    } catch (err) {
+      // Older backend versions read the token from the query string.
+      if (err.response?.status !== 422) throw err
+      res = await axios.post(`${API_BASE_URL}/auth/refresh`, null, {
+        params: { refresh_token: refreshToken },
+      })
     }
+    tokens.set(res.data)
+    window.dispatchEvent(new CustomEvent('qq:tokens-refreshed'))
+    return res.data.access_token
+  })().finally(() => {
+    refreshPromise = null
   })
-  failedQueue = []
+  return refreshPromise
+}
+
+function sessionExpired() {
+  tokens.clear()
+  window.dispatchEvent(new CustomEvent('qq:session-expired'))
+  const here = window.location.pathname + window.location.search
+  if (!window.location.pathname.startsWith('/login')) {
+    window.location.assign(`/login?expired=1&redirect=${encodeURIComponent(here)}`)
+  }
 }
 
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config
+    const original = error.config
+    const status = error.response?.status
+    const isAuthCall = AUTH_PATHS.some((p) => original?.url?.includes(p))
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      if (originalRequest.url?.includes('/auth/login') || originalRequest.url?.includes('/auth/register')) {
-        return Promise.reject(error)
-      }
-
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject })
-        })
-          .then((token) => {
-            originalRequest.headers.Authorization = `Bearer ${token}`
-            return api(originalRequest)
-          })
-          .catch((err) => Promise.reject(err))
-      }
-
-      originalRequest._retry = true
-      isRefreshing = true
-
-      const refreshToken = localStorage.getItem('refresh_token')
-      if (!refreshToken) {
-        isRefreshing = false
-        localStorage.removeItem('access_token')
-        localStorage.removeItem('refresh_token')
-        window.location.href = '/login'
-        return Promise.reject(error)
-      }
-
+    if (status === 401 && original && !original._retry && !isAuthCall && tokens.access) {
+      original._retry = true
       try {
-        const res = await axios.post(`${API_BASE_URL}/auth/refresh`, {
-          refresh_token: refreshToken,
-        })
-        const newAccessToken = res.data.access_token
-        localStorage.setItem('access_token', newAccessToken)
-        api.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`
-        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`
-        processQueue(null, newAccessToken)
-        return api(originalRequest)
-      } catch (refreshErr) {
-        processQueue(refreshErr, null)
-        localStorage.removeItem('access_token')
-        localStorage.removeItem('refresh_token')
-        window.location.href = '/login'
-        return Promise.reject(refreshErr)
-      } finally {
-        isRefreshing = false
+        const newToken = await refreshAccessToken()
+        original.headers.Authorization = `Bearer ${newToken}`
+        return api(original)
+      } catch {
+        sessionExpired()
       }
     }
-
     return Promise.reject(error)
-  }
+  },
 )
 
 export default api

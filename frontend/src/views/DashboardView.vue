@@ -1,271 +1,191 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
 import { useToast } from 'primevue/usetoast'
-import api from '@/services/api'
-
+import { useConfirm } from 'primevue/useconfirm'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
-import Textarea from 'primevue/textarea'
-import Tag from 'primevue/tag'
+import IconField from 'primevue/iconfield'
+import InputIcon from 'primevue/inputicon'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import ChatbotCard from '@/components/dashboard/ChatbotCard.vue'
+import CreateChatbotDialog from '@/components/dashboard/CreateChatbotDialog.vue'
+import OnboardingChecklist from '@/components/dashboard/OnboardingChecklist.vue'
+import { chatbotService } from '@/services/chatbots'
+import { documentService } from '@/services/documents'
+import { useUiStore } from '@/stores/ui'
+import { useHotkey } from '@/composables/useHotkey'
+import { getErrorMessage } from '@/utils/errors'
 
 const router = useRouter()
-const authStore = useAuthStore()
 const toast = useToast()
+const confirm = useConfirm()
+const ui = useUiStore()
 
-const chatbots = ref([])
+const bots = ref([])
+const docCounts = ref({})
 const loading = ref(true)
-const showCreateModal = ref(false)
-const creating = ref(false)
+const loadError = ref('')
+const search = ref('')
+const access = ref('all')
+const createOpen = ref(false)
+const searchInput = ref(null)
 
-const newChatbot = ref({
-  name: '',
-  instructions: 'You are a helpful AI assistant.',
-  access_type: 'public',
-  allowed_emails: '',
+const FILTERS = [
+  { value: 'all', label: 'All' },
+  { value: 'public', label: 'Public' },
+  { value: 'restricted', label: 'Restricted' },
+]
+
+const filtered = computed(() => {
+  const q = search.value.trim().toLowerCase()
+  return bots.value
+    .filter((b) => access.value === 'all' || b.access_type === access.value)
+    .filter((b) => !q || b.name.toLowerCase().includes(q) || b.instructions?.toLowerCase().includes(q))
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
 })
+const hasDocument = computed(() => Object.values(docCounts.value).some((n) => n > 0))
 
-async function fetchChatbots() {
+async function loadCounts(list) {
+  const results = await Promise.allSettled(
+    list.map((b) => (b.document_count != null ? Promise.resolve(b.document_count) : documentService.list(b.id).then((d) => d.length))),
+  )
+  const counts = {}
+  list.forEach((b, i) => (counts[b.id] = results[i].status === 'fulfilled' ? results[i].value : 0))
+  docCounts.value = counts
+}
+
+async function load() {
   loading.value = true
+  loadError.value = ''
   try {
-    const res = await api.get('/chatbots')
-    chatbots.value = res.data
+    bots.value = await chatbotService.list()
+    loadCounts(bots.value)
   } catch (err) {
-    toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to load chatbots.', life: 3000 })
+    loadError.value = getErrorMessage(err, 'Could not load your chatbots.')
   } finally {
     loading.value = false
   }
 }
 
-async function handleCreateChatbot() {
-  if (!newChatbot.value.name) {
-    toast.add({ severity: 'warn', summary: 'Missing Name', detail: 'Chatbot name is required.', life: 3000 })
-    return
-  }
+function open(bot, tab = 'overview') {
+  router.push(`/dashboard/chatbots/${bot.id}${tab === 'overview' ? '' : `/${tab}`}`)
+}
 
-  creating.value = true
+function onCreated(bot) {
+  toast.add({ severity: 'success', summary: 'Chatbot created', detail: 'Next, add documents to its knowledge base.', life: 4000 })
+  open(bot, 'knowledge')
+}
+
+async function copyLink(bot) {
   try {
-    const allowedList = newChatbot.value.allowed_emails
-      ? newChatbot.value.allowed_emails.split(',').map((e) => e.trim()).filter(Boolean)
-      : []
-
-    const payload = {
-      name: newChatbot.value.name,
-      instructions: newChatbot.value.instructions,
-      access_type: newChatbot.value.access_type,
-      allowed_emails: allowedList,
-    }
-
-    const res = await api.post('/chatbots', payload)
-    toast.add({ severity: 'success', summary: 'Success', detail: 'Chatbot created successfully.', life: 3000 })
-    showCreateModal.value = false
-    newChatbot.value = { name: '', instructions: 'You are a helpful AI assistant.', access_type: 'public', allowed_emails: '' }
-    await fetchChatbots()
-    router.push(`/dashboard/chatbots/${res.data.id}`)
-  } catch (err) {
-    toast.add({ severity: 'error', summary: 'Creation Failed', detail: err.response?.data?.detail || 'Failed to create chatbot.', life: 3000 })
-  } finally {
-    creating.value = false
+    await navigator.clipboard.writeText(`${window.location.origin}/chat/${bot.id}`)
+    toast.add({ severity: 'success', summary: 'Chat link copied', life: 2000 })
+  } catch {
+    toast.add({ severity: 'warn', summary: 'Copy failed', life: 3000 })
   }
 }
 
-function handleLogout() {
-  authStore.logout()
-  router.push('/login')
+function remove(bot) {
+  confirm.require({
+    header: `Delete “${bot.name}”?`,
+    message: 'This permanently deletes the chatbot, its documents, embeddings and API keys. This cannot be undone.',
+    icon: 'pi pi-exclamation-triangle',
+    acceptProps: { label: 'Delete chatbot', severity: 'danger' },
+    rejectProps: { label: 'Cancel', severity: 'secondary', text: true },
+    accept: async () => {
+      try {
+        await chatbotService.remove(bot.id)
+        bots.value = bots.value.filter((b) => b.id !== bot.id)
+        toast.add({ severity: 'success', summary: 'Chatbot deleted', life: 3000 })
+      } catch (err) {
+        toast.add({ severity: 'error', summary: 'Delete failed', detail: getErrorMessage(err), life: 5000 })
+      }
+    },
+  })
 }
 
-onMounted(() => {
-  fetchChatbots()
-})
+useHotkey('/', () => searchInput.value?.$el?.focus())
+useHotkey('n', () => (createOpen.value = true))
+ui.setCrumbs([{ label: 'Chatbots' }])
+onMounted(load)
 </script>
 
 <template>
-  <div class="min-h-screen flex bg-slate-50">
-    <!-- Sidebar Navigation -->
-    <aside class="w-60 bg-white border-r border-slate-200 flex flex-col justify-between h-screen sticky top-0">
-      <div>
-        <div class="h-14 px-5 flex items-center border-b border-slate-200">
-          <span class="font-bold text-slate-900 text-base tracking-tight flex items-center gap-2">
-            <span class="w-2.5 h-2.5 bg-indigo-500 rounded-full"></span>
-            RAG SaaS
-          </span>
-        </div>
+  <div>
+    <PageHeader title="Chatbots" description="Each chatbot has its own knowledge base, instructions, API keys and evaluations.">
+      <template #actions>
+        <Button label="New chatbot" icon="pi pi-plus" size="small" v-tooltip.bottom="'Shortcut: N'" @click="createOpen = true" />
+      </template>
+    </PageHeader>
 
-        <nav class="p-3 space-y-1">
-          <router-link
-            to="/dashboard"
-            class="flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-indigo-600 bg-indigo-50 rounded-md"
-          >
-            <i class="pi pi-home text-sm"></i>
-            My Chatbots
-          </router-link>
-        </nav>
-      </div>
+    <OnboardingChecklist
+      v-if="!loading && !loadError"
+      :has-chatbot="bots.length > 0"
+      :has-document="hasDocument"
+      :first-chatbot-id="bots[0]?.id || ''"
+      @create="createOpen = true"
+    />
 
-      <div class="p-4 border-t border-slate-200 space-y-3">
-        <div class="flex items-center justify-between">
-          <div class="truncate">
-            <p class="text-xs font-semibold text-slate-900 truncate">{{ authStore.user?.email || 'User' }}</p>
-            <p class="text-[11px] text-slate-500">Free Tier</p>
-          </div>
-        </div>
+    <div v-if="bots.length" class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <IconField class="sm:w-72">
+        <InputIcon class="pi pi-search" />
+        <InputText ref="searchInput" v-model="search" placeholder="Search chatbots" aria-label="Search chatbots" class="w-full" size="small" />
+      </IconField>
+      <div role="radiogroup" aria-label="Filter by access" class="inline-flex rounded-md border border-line bg-surface p-0.5">
         <button
-          @click="handleLogout"
-          class="w-full flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-600 border border-slate-200 rounded-md hover:bg-slate-50 transition cursor-pointer"
+          v-for="f in FILTERS"
+          :key="f.value"
+          type="button"
+          role="radio"
+          :aria-checked="access === f.value"
+          class="rounded px-3 py-1 text-xs font-medium transition-colors"
+          :class="access === f.value ? 'bg-subtle text-fg' : 'text-muted hover:text-fg'"
+          @click="access = f.value"
         >
-          <i class="pi pi-sign-out text-xs"></i>
-          Sign Out
+          {{ f.label }}
         </button>
       </div>
-    </aside>
+      <p class="text-xs text-muted sm:ml-auto" aria-live="polite">{{ filtered.length }} of {{ bots.length }} chatbots</p>
+    </div>
 
-    <!-- Main Content Area -->
-    <main class="flex-1 p-8 max-w-5xl mx-auto space-y-6">
-      <!-- Top Header -->
-      <div class="flex items-center justify-between">
-        <div>
-          <h1 class="text-xl font-semibold text-slate-900">My Chatbots</h1>
-          <p class="text-xs text-slate-500 mt-0.5">Manage your grounded AI assistants and knowledge bases</p>
-        </div>
-        <Button
-          @click="showCreateModal = true"
-          label="New Chatbot"
-          icon="pi pi-plus"
-          class="bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-medium px-4 py-2 rounded-md transition cursor-pointer"
-        />
+    <div v-if="loading" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading chatbots">
+      <div v-for="i in 3" :key="i" class="qq-card h-[164px] animate-pulse p-5">
+        <div class="flex gap-3"><div class="h-9 w-9 rounded-md bg-subtle" /><div class="flex-1 space-y-2"><div class="h-3 w-1/2 rounded bg-subtle" /><div class="h-3 w-1/3 rounded bg-subtle" /></div></div>
+        <div class="mt-5 h-3 w-full rounded bg-subtle" />
       </div>
+    </div>
 
-      <!-- Loading State -->
-      <div v-if="loading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div v-for="i in 3" :key="i" class="bg-white border border-slate-200 rounded-lg p-5 animate-pulse space-y-3">
-          <div class="h-4 bg-slate-200 rounded w-3/4"></div>
-          <div class="h-3 bg-slate-100 rounded w-full"></div>
-          <div class="h-3 bg-slate-100 rounded w-1/2"></div>
-        </div>
-      </div>
+    <EmptyState v-else-if="loadError" icon="pi pi-exclamation-triangle" title="Couldn't load chatbots" :description="loadError">
+      <Button label="Try again" icon="pi pi-refresh" severity="secondary" outlined size="small" @click="load" />
+    </EmptyState>
 
-      <!-- Empty State -->
-      <div
-        v-else-if="chatbots.length === 0"
-        class="bg-white border border-slate-200 rounded-lg p-12 text-center flex flex-col items-center justify-center space-y-3"
-      >
-        <div class="w-12 h-12 bg-indigo-50 text-indigo-500 rounded-full flex items-center justify-center text-xl">
-          <i class="pi pi-comments"></i>
-        </div>
-        <h3 class="text-sm font-medium text-slate-800">No chatbots created yet</h3>
-        <p class="text-xs text-slate-500 max-w-sm">
-          Create your first custom AI chatbot to index your documents and start answering questions.
-        </p>
-        <Button
-          @click="showCreateModal = true"
-          label="Create Your First Chatbot"
-          class="bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-medium px-4 py-2 rounded-md mt-2 cursor-pointer"
-        />
-      </div>
-
-      <!-- Chatbots Grid -->
-      <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div
-          v-for="bot in chatbots"
-          :key="bot.id"
-          class="bg-white border border-slate-200 rounded-lg p-5 hover:border-slate-300 transition flex flex-col justify-between space-y-4"
-        >
-          <div class="space-y-2">
-            <div class="flex items-center justify-between">
-              <h2 class="text-sm font-medium text-slate-900 truncate">{{ bot.name }}</h2>
-              <Tag
-                :value="bot.access_type"
-                :severity="bot.access_type === 'public' ? 'success' : 'info'"
-                class="text-[10px] px-2 py-0.5"
-              />
-            </div>
-            <p class="text-xs text-slate-500 line-clamp-2">{{ bot.instructions }}</p>
-          </div>
-
-          <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-            <router-link
-              :to="`/chat/${bot.id}`"
-              target="_blank"
-              class="text-indigo-600 font-medium hover:underline flex items-center gap-1"
-            >
-              Open Chat <i class="pi pi-external-link text-[10px]"></i>
-            </router-link>
-            <router-link
-              :to="`/dashboard/chatbots/${bot.id}`"
-              class="text-slate-600 hover:text-slate-900 font-medium flex items-center gap-1"
-            >
-              <i class="pi pi-cog text-xs"></i> Settings
-            </router-link>
-          </div>
-        </div>
-      </div>
-    </main>
-
-    <!-- Create Chatbot Modal -->
-    <Dialog
-      v-model:visible="showCreateModal"
-      header="Create New Chatbot"
-      :modal="true"
-      class="w-full max-w-lg"
+    <EmptyState
+      v-else-if="!bots.length"
+      icon="pi pi-comments"
+      title="Create your first chatbot"
+      description="A chatbot answers questions from documents you upload, with citations. It takes about two minutes."
     >
-      <form @submit.prevent="handleCreateChatbot" class="space-y-4 py-2">
-        <div class="space-y-1">
-          <label class="block text-xs font-medium text-slate-700">Chatbot Name</label>
-          <InputText
-            v-model="newChatbot.name"
-            placeholder="e.g. Customer Support Bot"
-            class="w-full text-sm px-3 py-2 border border-slate-200 rounded-md focus:ring-2 focus:ring-indigo-500"
-            required
-          />
-        </div>
+      <Button label="New chatbot" icon="pi pi-plus" @click="createOpen = true" />
+    </EmptyState>
 
-        <div class="space-y-1">
-          <label class="block text-xs font-medium text-slate-700">System Instructions</label>
-          <Textarea
-            v-model="newChatbot.instructions"
-            rows="3"
-            placeholder="You are a helpful AI assistant..."
-            class="w-full text-sm px-3 py-2 border border-slate-200 rounded-md focus:ring-2 focus:ring-indigo-500 resize-none"
-          />
-        </div>
+    <EmptyState v-else-if="!filtered.length" icon="pi pi-search" title="No matching chatbots" description="Try a different search or filter." compact>
+      <Button label="Clear filters" severity="secondary" text size="small" @click="(search = ''), (access = 'all')" />
+    </EmptyState>
 
-        <div class="space-y-1">
-          <label class="block text-xs font-medium text-slate-700">Access Control</label>
-          <select
-            v-model="newChatbot.access_type"
-            class="w-full text-sm px-3 py-2 border border-slate-200 rounded-md bg-white focus:ring-2 focus:ring-indigo-500"
-          >
-            <option value="public">Public (Anyone with link/key can access)</option>
-            <option value="restricted">Restricted (Specific emails only)</option>
-          </select>
-        </div>
+    <div v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ChatbotCard
+        v-for="bot in filtered"
+        :key="bot.id"
+        :bot="bot"
+        :doc-count="docCounts[bot.id] ?? null"
+        @open="(tab) => open(bot, tab)"
+        @delete="remove(bot)"
+        @copy-link="copyLink(bot)"
+      />
+    </div>
 
-        <div v-if="newChatbot.access_type === 'restricted'" class="space-y-1">
-          <label class="block text-xs font-medium text-slate-700">Allowed Emails (Comma-separated)</label>
-          <InputText
-            v-model="newChatbot.allowed_emails"
-            placeholder="user1@example.com, user2@example.com"
-            class="w-full text-sm px-3 py-2 border border-slate-200 rounded-md focus:ring-2 focus:ring-indigo-500"
-          />
-        </div>
-
-        <div class="flex justify-end gap-2 pt-4">
-          <Button
-            type="button"
-            label="Cancel"
-            @click="showCreateModal = false"
-            class="px-4 py-2 text-xs font-medium text-slate-600 border border-slate-200 rounded-md hover:bg-slate-50 cursor-pointer"
-          />
-          <Button
-            type="submit"
-            :loading="creating"
-            label="Create Chatbot"
-            class="px-4 py-2 text-xs font-medium text-white bg-indigo-500 hover:bg-indigo-600 rounded-md cursor-pointer"
-          />
-        </div>
-      </form>
-    </Dialog>
+    <CreateChatbotDialog v-model:visible="createOpen" @created="onCreated" />
   </div>
 </template>

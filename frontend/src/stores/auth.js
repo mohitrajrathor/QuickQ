@@ -1,84 +1,104 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import api from '@/services/api'
+import { authService } from '@/services/auth'
+import { tokens } from '@/services/tokens'
+import { getErrorMessage } from '@/utils/errors'
+
+function authErrorMessage(err, action) {
+  const status = err?.response?.status
+  if (status === 401) return 'Incorrect email or password.'
+  if (status === 403 && action === 'register') {
+    return 'New sign-ups are currently disabled by the administrator.'
+  }
+  if (status === 403) return getErrorMessage(err, 'This account has been deactivated.')
+  if (status === 503) return 'QuickQ is in maintenance mode right now. Please try again in a little while.'
+  if (status === 400 && action === 'register') {
+    return getErrorMessage(err, 'We could not create your account.')
+  }
+  return getErrorMessage(err, action === 'register' ? 'Registration failed.' : 'Sign-in failed.')
+}
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null)
-  const accessToken = ref(localStorage.getItem('access_token') || '')
-  const refreshToken = ref(localStorage.getItem('refresh_token') || '')
+  const accessToken = ref(tokens.access)
   const loading = ref(false)
   const error = ref('')
 
   const isAuthenticated = computed(() => !!accessToken.value)
+  const isAdmin = computed(() => !!user.value?.is_admin)
+  const initials = computed(() => (user.value?.email || '?').slice(0, 2).toUpperCase())
 
-  async function login(email, password) {
+  function syncTokens() {
+    accessToken.value = tokens.access
+    if (!accessToken.value) user.value = null
+  }
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('qq:tokens-refreshed', syncTokens)
+    window.addEventListener('qq:session-expired', syncTokens)
+    // Keep multiple tabs in sync (sign out everywhere).
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'access_token') syncTokens()
+    })
+  }
+
+  async function authenticate(action, email, password) {
     loading.value = true
     error.value = ''
     try {
-      const response = await api.post('/auth/login', { email, password })
-      accessToken.value = response.data.access_token
-      refreshToken.value = response.data.refresh_token
-      localStorage.setItem('access_token', accessToken.value)
-      localStorage.setItem('refresh_token', refreshToken.value)
+      const data =
+        action === 'register'
+          ? await authService.register(email.trim().toLowerCase(), password)
+          : await authService.login(email.trim().toLowerCase(), password)
+      tokens.set(data)
+      accessToken.value = data.access_token
       await fetchMe()
       return true
     } catch (err) {
-      error.value = err.response?.data?.detail || 'Login failed. Please check your credentials.'
+      error.value = authErrorMessage(err, action)
       return false
     } finally {
       loading.value = false
     }
   }
 
-  async function register(email, password) {
-    loading.value = true
-    error.value = ''
-    try {
-      const response = await api.post('/auth/register', { email, password })
-      accessToken.value = response.data.access_token
-      refreshToken.value = response.data.refresh_token
-      localStorage.setItem('access_token', accessToken.value)
-      localStorage.setItem('refresh_token', refreshToken.value)
-      await fetchMe()
-      return true
-    } catch (err) {
-      error.value = err.response?.data?.detail || 'Registration failed.'
-      return false
-    } finally {
-      loading.value = false
-    }
-  }
+  const login = (email, password) => authenticate('login', email, password)
+  const register = (email, password) => authenticate('register', email, password)
 
   async function fetchMe() {
     if (!accessToken.value) return null
     try {
-      const response = await api.get('/auth/me')
-      user.value = response.data
+      user.value = await authService.me()
       return user.value
     } catch (err) {
+      if (err?.response?.status === 401) logout()
       user.value = null
       return null
     }
   }
 
+  function clearError() {
+    error.value = ''
+  }
+
   function logout() {
     user.value = null
     accessToken.value = ''
-    refreshToken.value = ''
-    localStorage.removeItem('access_token')
-    localStorage.removeItem('refresh_token')
+    tokens.clear()
   }
 
   return {
     user,
     accessToken,
-    refreshToken,
     loading,
     error,
     isAuthenticated,
+    isAdmin,
+    initials,
     login,
     register,
     fetchMe,
+    clearError,
     logout,
   }
 })

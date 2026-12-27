@@ -1,80 +1,85 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
-import { useToast } from 'primevue/usetoast'
-import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
+import Password from 'primevue/password'
+import Button from 'primevue/button'
+import Message from 'primevue/message'
+import AuthShell from '@/components/auth/AuthShell.vue'
+import { useAuthStore } from '@/stores/auth'
+import { validateEmail, safeRedirect } from '@/utils/validation'
 
-const email = ref('')
-const password = ref('')
 const router = useRouter()
 const route = useRoute()
-const authStore = useAuthStore()
-const toast = useToast()
+const auth = useAuthStore()
 
-async function handleLogin() {
-  if (!email.value || !password.value) {
-    toast.add({ severity: 'warn', summary: 'Missing Fields', detail: 'Please fill in both email and password.', life: 3000 })
-    return
-  }
+const form = reactive({ email: '', password: '' })
+const touched = reactive({ email: false, password: false })
+const submitted = ref(false)
 
-  const success = await authStore.login(email.value, password.value)
-  if (success) {
-    toast.add({ severity: 'success', summary: 'Welcome back!', detail: 'Successfully logged in.', life: 3000 })
-    const redirectPath = route.query.redirect || '/dashboard'
-    router.push(redirectPath)
-  } else {
-    toast.add({ severity: 'error', summary: 'Login Failed', detail: authStore.error, life: 4000 })
-  }
+const errors = computed(() => ({
+  email: validateEmail(form.email),
+  password: form.password ? '' : 'Enter your password.',
+}))
+const show = (field) => (touched[field] || submitted.value) && errors.value[field]
+const notice = computed(() => (route.query.expired ? 'Your session expired. Please sign in again to continue.' : ''))
+
+async function onSubmit() {
+  submitted.value = true
+  if (errors.value.email || errors.value.password) return
+  const ok = await auth.login(form.email, form.password)
+  if (ok) router.replace(safeRedirect(route.query.redirect))
 }
+
+onMounted(() => auth.clearError())
 </script>
 
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-12">
-    <div class="w-full max-w-md bg-white border border-slate-200 rounded-xl p-8 space-y-6">
-      <div class="text-center space-y-2">
-        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Sign in to your account</h1>
-        <p class="text-xs text-slate-500">Access your chatbots, documents, and RAG analytics</p>
-      </div>
+  <AuthShell title="Welcome back" subtitle="Sign in to manage your chatbots.">
+    <Message v-if="notice && !auth.error" severity="info" class="mb-5" :closable="false">{{ notice }}</Message>
+    <Message v-if="auth.error" severity="error" class="mb-5" :closable="false" role="alert">{{ auth.error }}</Message>
 
-      <form @submit.prevent="handleLogin" class="space-y-4">
-        <div class="space-y-1">
-          <label class="block text-xs font-medium text-slate-700">Email Address</label>
-          <InputText
-            v-model="email"
-            type="email"
-            placeholder="name@company.com"
-            class="w-full text-sm px-3 py-2 border border-slate-200 rounded-md focus:ring-2 focus:ring-indigo-500"
-            required
-          />
-        </div>
-
-        <div class="space-y-1">
-          <label class="block text-xs font-medium text-slate-700">Password</label>
-          <InputText
-            v-model="password"
-            type="password"
-            placeholder="••••••••"
-            class="w-full text-sm px-3 py-2 border border-slate-200 rounded-md focus:ring-2 focus:ring-indigo-500"
-            required
-          />
-        </div>
-
-        <Button
-          type="submit"
-          :loading="authStore.loading"
-          label="Sign In"
-          class="w-full bg-indigo-500 hover:bg-indigo-600 text-white font-medium text-sm py-2 rounded-md transition cursor-pointer"
+    <form class="space-y-5" novalidate @submit.prevent="onSubmit">
+      <div>
+        <label for="email" class="qq-label">Email</label>
+        <InputText
+          id="email"
+          v-model="form.email"
+          type="email"
+          autocomplete="email"
+          placeholder="you@company.com"
+          class="w-full"
+          :invalid="!!show('email')"
+          :aria-invalid="!!show('email')"
+          aria-describedby="email-error"
+          autofocus
+          @blur="touched.email = true"
         />
-      </form>
-
-      <div class="text-center text-xs text-slate-500 border-t border-slate-100 pt-4">
-        Don't have an account yet?
-        <router-link to="/register" class="text-indigo-600 font-semibold hover:underline">
-          Create account
-        </router-link>
+        <p v-if="show('email')" id="email-error" class="qq-error">{{ errors.email }}</p>
       </div>
-    </div>
-  </div>
+      <div>
+        <label for="password" class="qq-label">Password</label>
+        <Password
+          v-model="form.password"
+          input-id="password"
+          :feedback="false"
+          toggle-mask
+          autocomplete="current-password"
+          placeholder="Your password"
+          class="w-full"
+          input-class="w-full"
+          :invalid="!!show('password')"
+          :input-props="{ 'aria-describedby': 'password-error', autocomplete: 'current-password' }"
+          @blur="touched.password = true"
+        />
+        <p v-if="show('password')" id="password-error" class="qq-error">{{ errors.password }}</p>
+      </div>
+      <Button type="submit" label="Sign in" class="w-full" :loading="auth.loading" :disabled="auth.loading" />
+    </form>
+
+    <template #footer>
+      New to QuickQ?
+      <router-link :to="{ name: 'register', query: route.query.redirect ? { redirect: route.query.redirect } : {} }" class="qq-link">Create an account</router-link>
+    </template>
+  </AuthShell>
 </template>

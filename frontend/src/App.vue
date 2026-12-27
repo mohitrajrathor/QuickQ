@@ -1,10 +1,14 @@
 <script setup>
 import Toast from 'primevue/toast'
+import ConfirmDialog from 'primevue/confirmdialog'
+import { useTheme } from '@/composables/useTheme'
+
+useTheme()
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-50 text-slate-900 font-sans">
-    <Toast position="bottom-right" />
-    <router-view />
-  </div>
+  <a href="#main" class="qq-skip-link">Skip to content</a>
+  <Toast position="bottom-right" />
+  <ConfirmDialog />
+  <router-view />
 </template>
