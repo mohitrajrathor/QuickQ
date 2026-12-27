@@ -1,10 +1,56 @@
-from app.core.config import settings
+import pytest
+from pydantic import ValidationError
+
+from app.core.config import DEFAULT_SECRET_KEY, Settings, settings
 
 
-def test_settings_load_defaults():
-    assert settings.PROJECT_NAME == "RAG Chatbot SaaS"
-    assert settings.LLM_PROVIDER in ["groq", "nim"]
-    assert settings.TOP_K == 5
+def test_settings_defaults():
+    defaults = {name: field.default for name, field in Settings.model_fields.items()}
+    assert defaults["PROJECT_NAME"] == "QuickQ"
+    assert defaults["GROQ_PRIMARY_MODEL"] == "openai/gpt-oss-120b"
+    assert defaults["GROQ_FALLBACK_MODEL"] == "openai/gpt-oss-20b"
+    assert defaults["ENVIRONMENT"] == "development"
     assert settings.CHUNK_SIZE == 512
     assert settings.CHUNK_OVERLAP == 50
-    assert "http://localhost:5173" in settings.BACKEND_CORS_ORIGINS
+    assert settings.MAX_UPLOAD_MB > 0
+    assert not hasattr(settings, "NIM_API_KEY")
+
+
+def test_csv_env_lists_are_parsed(monkeypatch):
+    monkeypatch.setenv("BACKEND_CORS_ORIGINS", "https://quickq.vercel.app/, http://localhost:5173")
+    monkeypatch.setenv("ADMIN_EMAILS", "Boss@Example.com, ops@example.com")
+    monkeypatch.setenv("FRONTEND_URL", "https://app.quickq.dev")
+    loaded = Settings(_env_file=None)
+    assert loaded.BACKEND_CORS_ORIGINS == ["https://quickq.vercel.app", "http://localhost:5173"]
+    assert loaded.ADMIN_EMAILS == ["boss@example.com", "ops@example.com"]
+    assert "https://app.quickq.dev" in loaded.cors_origins
+
+
+def test_production_refuses_default_secret(monkeypatch):
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("SECRET_KEY", DEFAULT_SECRET_KEY)
+    with pytest.raises(ValidationError, match="SECRET_KEY"):
+        Settings(_env_file=None)
+
+
+def test_production_refuses_short_secret_and_debug(monkeypatch):
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("SECRET_KEY", "short")
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)
+    monkeypatch.setenv("SECRET_KEY", "x" * 40)
+    monkeypatch.setenv("DEBUG", "true")
+    with pytest.raises(ValidationError, match="DEBUG"):
+        Settings(_env_file=None)
+
+
+def test_production_docs_toggle(monkeypatch):
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("SECRET_KEY", "x" * 40)
+    monkeypatch.setenv("DEBUG", "false")
+    assert Settings(_env_file=None).docs_enabled is False
+    monkeypatch.setenv("DOCS_ENABLED", "true")
+    assert Settings(_env_file=None).docs_enabled is True
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    monkeypatch.delenv("DOCS_ENABLED")
+    assert Settings(_env_file=None).docs_enabled is True
