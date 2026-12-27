@@ -26,7 +26,9 @@ celery_app.conf.update(
     broker_connection_retry_on_startup=True,
     # Fail fast when publishing from the API so the request can fall back to in-process work.
     task_publish_retry_policy={"max_retries": 2, "interval_start": 0, "interval_step": 0.2, "interval_max": 0.5},
-    broker_transport_options={"socket_connect_timeout": 2, "socket_timeout": 5},
+    # visibility_timeout must exceed the longest task time limit (run_eval: 4 h), otherwise Redis
+    # redelivers still-running acks_late tasks after the 1 h default and they run twice.
+    broker_transport_options={"socket_connect_timeout": 2, "socket_timeout": 5, "visibility_timeout": 5 * 3600},
     worker_hijack_root_logger=False,
 )
 

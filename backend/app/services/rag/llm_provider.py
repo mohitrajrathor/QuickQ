@@ -20,6 +20,24 @@ _TRANSIENT_ERRORS = (
     groq.APIConnectionError,
     asyncio.TimeoutError,
 )
+# Model-specific failures: retrying the same model is pointless, but the fallback model may work
+# (413 = request over the model's tokens-per-minute limit, 404 / 400 model_* = model unavailable).
+_MODEL_UNAVAILABLE_CODES = {"model_not_found", "model_decommissioned", "model_not_active"}
+
+
+def _is_model_specific(exc: Exception) -> bool:
+    if not isinstance(exc, groq.APIStatusError):
+        return False
+    if exc.status_code in (404, 413):
+        return True
+    body = exc.body if isinstance(exc.body, dict) else {}
+    error = body.get("error", body)
+    code = error.get("code") if isinstance(error, dict) else None
+    return exc.status_code == 400 and code in _MODEL_UNAVAILABLE_CODES
+
+
+def _should_fall_back(exc: Exception) -> bool:
+    return isinstance(exc, _TRANSIENT_ERRORS) or _is_model_specific(exc)
 
 
 class LLMError(Exception):
@@ -197,7 +215,10 @@ class GroqClient:
         for model, is_fallback in self._model_plan(config):
             try:
                 response = await self._create_with_retries(model, messages, **kwargs)
-            except _TRANSIENT_ERRORS as exc:
+            except Exception as exc:
+                if not _should_fall_back(exc):
+                    raise
+                logger.warning("LLM model %s failed (%s); trying the next model", model, type(exc).__name__)
                 self._record(model, config, success=False)
                 last_error = exc
                 continue
@@ -244,7 +265,9 @@ class GroqClient:
                         result.model, result.fallback_used, emitted = model, is_fallback, True
                     result.content += token
                     yield token
-            except _TRANSIENT_ERRORS as exc:
+            except Exception as exc:
+                if not _should_fall_back(exc):
+                    raise
                 self._record(model, config, success=False)
                 if emitted:
                     raise LLMError("LLM stream interrupted") from exc

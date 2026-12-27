@@ -4,7 +4,7 @@ The admin panel gives platform operators a live view of QuickQ and controls for 
 
 ## Becoming an administrator
 
-An account becomes an administrator when its email address is listed in the `ADMIN_EMAILS` environment variable (a comma-separated list). Matching accounts are promoted when they register or when the backend starts. An existing administrator can also promote another user from the **Users** page. All admin API endpoints live under `/api/v1/admin` and return HTTP 403 for non-admin accounts.
+Signing up never makes an account an administrator, because email addresses are not verified. The operator promotes the first administrator out of band by running `python -m scripts.promote_admin <email>` against the database after that account has registered. An existing administrator can also promote another user from the **Users** page. All admin API endpoints live under `/api/v1/admin` and return HTTP 403 for non-admin accounts.
 
 ## Dashboard KPIs
 

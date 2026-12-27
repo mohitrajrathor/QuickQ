@@ -35,7 +35,6 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=30)
     REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=7)
     ALGORITHM: str = Field(default="HS256")
-    ADMIN_EMAILS: Annotated[list[str], NoDecode] = Field(default_factory=list)
     PASSWORD_MIN_LENGTH: int = Field(default=8)
 
     # Database
@@ -47,12 +46,18 @@ class Settings(BaseSettings):
     # Redis / Celery
     REDIS_URL: str = Field(default="redis://localhost:6379/0")
     TASKS_INLINE: bool = Field(default=False)  # run ingestion/eval in-process instead of Celery
+    # When Celery publishing fails: run the task in-process (single-container deploys) or return 503.
+    # Keep false on Cloud Run with CPU throttling, where post-response background work stalls.
+    TASKS_INPROCESS_FALLBACK: bool = Field(default=True)
 
     # Rate limiting
     RATE_LIMIT_ENABLED: bool = Field(default=True)
     RATE_LIMIT_PER_MINUTE: int = Field(default=30)  # default for chat; admin can override at runtime
     AUTH_RATE_LIMIT_PER_MINUTE: int = Field(default=10)
     TRUSTED_PROXY_HOPS: int = Field(default=1)  # X-Forwarded-For entries added by trusted proxies
+    # Daily budgets protecting the shared Groq quota (0 disables). Reset at 00:00 UTC.
+    CHAT_DAILY_LIMIT_PER_IDENTITY: int = Field(default=40)  # chat messages per API key / user / IP
+    EVAL_DAILY_QUESTIONS_PER_USER: int = Field(default=25)  # eval questions per non-admin user
 
     # Uploads
     MAX_UPLOAD_MB: int = Field(default=10)
@@ -122,14 +127,6 @@ class Settings(BaseSettings):
         parsed = _split_csv(value)
         if isinstance(parsed, list):
             return [origin.rstrip("/") for origin in parsed]
-        return parsed
-
-    @field_validator("ADMIN_EMAILS", mode="before")
-    @classmethod
-    def _parse_admin_emails(cls, value: object) -> object:
-        parsed = _split_csv(value)
-        if isinstance(parsed, list):
-            return [email.lower() for email in parsed]
         return parsed
 
     @model_validator(mode="after")

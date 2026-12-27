@@ -18,7 +18,16 @@ class _RequestIdFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         record.request_id = request_id_ctx.get() or "-"
         record.__dict__.pop("color_message", None)  # uvicorn's ANSI duplicate of the message
+        _redact_task_arguments(record)
         return True
+
+
+def _redact_task_arguments(record: logging.LogRecord) -> None:
+    """Celery attaches task args/kwargs as `data` on 'Task received/succeeded' records; they may
+    hold tenant content, so they never reach the logs."""
+    data = record.__dict__.get("data")
+    if isinstance(data, dict) and ({"args", "kwargs"} & data.keys()):
+        record.data = {key: value for key, value in data.items() if key not in ("args", "kwargs")}
 
 
 def _build_formatter() -> logging.Formatter:

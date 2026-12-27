@@ -18,11 +18,9 @@ def test_settings_defaults():
 
 def test_csv_env_lists_are_parsed(monkeypatch):
     monkeypatch.setenv("BACKEND_CORS_ORIGINS", "https://quickq.vercel.app/, http://localhost:5173")
-    monkeypatch.setenv("ADMIN_EMAILS", "Boss@Example.com, ops@example.com")
     monkeypatch.setenv("FRONTEND_URL", "https://app.quickq.dev")
     loaded = Settings(_env_file=None)
     assert loaded.BACKEND_CORS_ORIGINS == ["https://quickq.vercel.app", "http://localhost:5173"]
-    assert loaded.ADMIN_EMAILS == ["boss@example.com", "ops@example.com"]
     assert "https://app.quickq.dev" in loaded.cors_origins
 
 

@@ -93,8 +93,9 @@ async def _search(db: AsyncSession, chatbot_id: uuid.UUID, query: str, options: 
 
 async def _handle_calls(db: AsyncSession, chatbot_id: uuid.UUID, question: str, result: LLMResult,
                         options: RetrievalOptions, state: AgentState,
-                        messages: list[dict]) -> tuple[list[dict], bool]:
-    """Execute tool calls from one model turn. Returns (steps, finished)."""
+                        messages: list[dict], step_no: int) -> tuple[list[dict], bool]:
+    """Execute tool calls from one model turn. Returns (steps, finished).
+    First-turn queries are already shown in the plan step, so only later turns emit 'rewrite'."""
     steps, finished = [], False
     messages.append(_assistant_message(result))
     for index, call in enumerate(result.tool_calls):
@@ -109,7 +110,7 @@ async def _handle_calls(db: AsyncSession, chatbot_id: uuid.UUID, question: str, 
         if call["name"] != "search_knowledge_base" or not query or index >= settings.AGENT_MAX_SEARCHES_PER_STEP:
             messages.append(_tool_message(call, "Skipped: invalid or over the per-step search limit."))
             continue
-        if _normalize(query) != _normalize(question):
+        if step_no > 0 and _normalize(query) != _normalize(question):
             steps.append(_step("rewrite", f'Searching for "{query}"'))
         search_steps, content = await _search(db, chatbot_id, query, options, state)
         steps.extend(search_steps)
@@ -156,8 +157,10 @@ async def run_agent(
             yield thought
         if not result.tool_calls:
             stop_note = None
+            if state.searches and (not thought or thought["type"] != "reflect"):
+                yield _step("reflect", f"Context sufficient after {state.searches} searches: ready to answer")
             break
-        steps, finished = await _handle_calls(db, chatbot_id, question, result, options, state, messages)
+        steps, finished = await _handle_calls(db, chatbot_id, question, result, options, state, messages, step_no)
         for step in steps:
             yield step
         if finished:

@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 from app.api.deps import get_current_user, get_db
+from app.core import token_denylist
 from app.core.config import settings
 from app.core.rate_limit import rate_limit
 from app.core.security import (
@@ -37,6 +38,11 @@ def _issue_tokens(user: User) -> TokenResponse:
     )
 
 
+def _refresh_payload(token: str) -> dict | None:
+    payload = decode_token(token)
+    return payload if payload and payload.get("type") == "refresh" else None
+
+
 async def _find_user(db: AsyncSession, email: str) -> User | None:
     result = await db.execute(select(User).where(User.email == email.lower()))
     return result.scalars().first()
@@ -50,14 +56,14 @@ async def _find_user(db: AsyncSession, email: str) -> User | None:
 )
 async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)) -> TokenResponse:
     email = body.email.lower()
-    is_bootstrap_admin = email in settings.ADMIN_EMAILS
     platform = await get_platform_settings(db)
-    if not platform.signups_enabled and not is_bootstrap_admin:
+    if not platform.signups_enabled:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="New sign-ups are currently disabled")
     if await _find_user(db, email):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="An account with this email already exists")
 
-    user = User(email=email, password_hash=hash_password(body.password), is_admin=is_bootstrap_admin)
+    # Never admin at sign-up: email ownership is not verified. Promote with scripts/promote_admin.py.
+    user = User(email=email, password_hash=hash_password(body.password))
     db.add(user)
     try:
         await db.commit()
@@ -67,7 +73,7 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)) ->
             status_code=status.HTTP_400_BAD_REQUEST, detail="An account with this email already exists"
         ) from exc
     await db.refresh(user)
-    logger.info("user registered", extra={"user_id": str(user.id), "is_admin": user.is_admin})
+    logger.info("user registered", extra={"user_id": str(user.id)})
     return _issue_tokens(user)
 
 
@@ -87,8 +93,8 @@ async def login(body: LoginRequest, db: AsyncSession = Depends(get_db)) -> Token
 @router.post("/refresh", response_model=TokenResponse, dependencies=[Depends(_auth_rate_limit)])
 async def refresh_tokens(body: RefreshRequest, db: AsyncSession = Depends(get_db)) -> TokenResponse:
     invalid = HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired refresh token")
-    payload = decode_token(body.refresh_token)
-    if not payload or payload.get("type") != "refresh":
+    payload = _refresh_payload(body.refresh_token)
+    if not payload or (payload.get("jti") and await token_denylist.is_revoked(payload["jti"])):
         raise invalid
     try:
         user = await db.get(User, uuid.UUID(str(payload.get("sub"))))
@@ -97,6 +103,14 @@ async def refresh_tokens(body: RefreshRequest, db: AsyncSession = Depends(get_db
     if not user or not user.is_active:
         raise invalid
     return _issue_tokens(user)
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(_auth_rate_limit)])
+async def logout(body: RefreshRequest) -> None:
+    """Revoke a refresh token. Idempotent; invalid tokens are ignored (204 either way)."""
+    payload = _refresh_payload(body.refresh_token)
+    if payload and payload.get("jti") and payload.get("exp"):
+        await token_denylist.revoke(payload["jti"], float(payload["exp"]))
 
 
 @router.get("/me", response_model=UserResponse)

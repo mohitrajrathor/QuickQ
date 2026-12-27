@@ -153,7 +153,7 @@
       "id": "q17",
       "type": "single_hop",
       "question": "How do I become an administrator in QuickQ?",
-      "ground_truth": "Your email must be listed in the ADMIN_EMAILS environment variable; matching accounts are promoted at registration or backend startup. An existing admin can also promote you from the Users page.",
+      "ground_truth": "Signing up never grants admin. After you register, the operator promotes your account by running python -m scripts.promote_admin with your email, or an existing admin promotes you from the Users page.",
       "source_docs": [
         "09_admin_panel.md"
       ]

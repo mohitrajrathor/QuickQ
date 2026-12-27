@@ -144,7 +144,7 @@ async def test_agentic_mode_emits_steps(env):
     res = await env.client.post(f"/api/v1/chat/{env.bot.id}", json={"message": "Does it stream?", "mode": "agentic"})
     data = res.json()
     assert data["mode"] == "agentic"
-    assert [s["type"] for s in data["steps"]] == ["plan", "rewrite", "search", "reflect", "answer"]
+    assert [s["type"] for s in data["steps"]] == ["plan", "search", "reflect", "answer"]
     assert env.logged[0]["mode"] == "agentic"
     assert env.logged[0]["prompt_tokens"] == 50 * 2 + 100  # two agent steps + final answer
 
@@ -276,3 +276,13 @@ async def test_public_info(env):
     assert data["id"] == str(env.bot.id) and data["name"] == "Docs Bot"
     assert data["access_type"] == "public" and data["agentic_enabled"] is True
     assert "Docs Bot" in data["welcome_message"]
+
+
+@pytest.mark.parametrize("guardrails", [True, False])
+async def test_full_width_citations_are_normalised_across_tokens(env, guardrails):
+    env.platform = PlatformSettings(guardrails_enabled=guardrails)
+    env.llm = FakeLLMClient(stream_tokens=["Refunds are allowed within seven days 【", "1", "】 and ［2］."])
+    res = await env.client.post(f"/api/v1/chat/web/{env.bot.id}", json={"message": "Refunds?", "stream": True})
+    tokens = [data["t"] for name, data in parse_sse(res.text) if name == "token"]
+    assert "".join(tokens) == "Refunds are allowed within seven days [1] and [2]."
+    assert not any("【" in t or "】" in t for t in tokens)

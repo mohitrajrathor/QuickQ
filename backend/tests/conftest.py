@@ -21,7 +21,8 @@ os.environ["ENVIRONMENT"] = "testing"
 os.environ["WARMUP_MODELS"] = "false"
 os.environ["LOG_JSON"] = "false"
 os.environ["AUTH_RATE_LIMIT_PER_MINUTE"] = "10000"
-os.environ["ADMIN_EMAILS"] = ADMIN_EMAIL
+os.environ["CHAT_DAILY_LIMIT_PER_IDENTITY"] = "10000"
+os.environ["EVAL_DAILY_QUESTIONS_PER_USER"] = "10000"
 os.environ["GROQ_API_KEY"] = ""  # overrides any key in a local .env: tests never call Groq
 os.environ["REDIS_URL"] = os.environ.get("TEST_REDIS_URL", "redis://localhost:6379/15")
 if TEST_DATABASE_URL:
@@ -111,9 +112,20 @@ async def user_headers(client: AsyncClient) -> dict[str, str]:
     return await register(client, unique_email())
 
 
+async def promote(email: str) -> None:
+    """Grant admin the way operators do (scripts/promote_admin.py); sign-up never does."""
+    from app.core.database import AsyncSessionLocal
+    from scripts.promote_admin import set_admin
+
+    async with AsyncSessionLocal() as session:
+        assert await set_admin(session, email) is not None
+
+
 @pytest.fixture
 async def admin_headers(client: AsyncClient) -> dict[str, str]:
-    return await register(client, ADMIN_EMAIL)
+    headers = await register(client, ADMIN_EMAIL)
+    await promote(ADMIN_EMAIL)
+    return headers
 
 
 @pytest.fixture

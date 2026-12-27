@@ -11,6 +11,7 @@ from collections.abc import AsyncIterator
 from contextlib import aclosing
 from dataclasses import dataclass, field
 
+import anyio
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.chatbot import Chatbot
@@ -19,6 +20,7 @@ from app.services.guardrails.guard import GuardConfig, GuardResult, check_input,
 from app.services.platform_settings import get_platform_settings
 from app.services.rag import telemetry
 from app.services.rag.agent import AgentState, run_agent
+from app.services.rag.citations import normalize_citations, split_pending_citation
 from app.services.rag.llm_provider import (
     LLM_EXCEPTIONS,
     LLMConfig,
@@ -40,6 +42,7 @@ logger = logging.getLogger(__name__)
 
 UNAVAILABLE_MESSAGE = "The assistant is temporarily unavailable. Please try again in a moment."
 UNCONFIGURED_MESSAGE = "The language model is not configured on this server."
+_FINISH_TIMEOUT_SECONDS = 5.0
 _SEGMENT_END = re.compile(r"[.!?\n][\"')\]]*\s*$")
 
 
@@ -188,15 +191,18 @@ async def _generate(chatbot: Chatbot, question: str, chunks: list[dict], config:
             buffer += token
             if config.guard.enabled and not _segment_ready(buffer):
                 continue
-            verdict = await _check_segment(result.content, buffer, system_prompt, canary, config)
+            ready, pending = split_pending_citation(buffer)
+            if not ready:
+                continue
+            verdict = await _check_segment(result.content, ready, system_prompt, canary, config)
             if verdict.blocked:
                 break
-            yield "token", {"t": buffer}
-            buffer = ""
+            yield "token", {"t": normalize_citations(ready)}
+            buffer = pending
     if buffer and not verdict.blocked:
         verdict = await _check_segment(result.content, buffer, system_prompt, canary, config)
         if not verdict.blocked:
-            yield "token", {"t": buffer}
+            yield "token", {"t": normalize_citations(buffer)}
     state.add_llm(result)
     if verdict.blocked:
         state.block("output", verdict)
@@ -223,7 +229,10 @@ async def chat_events(db: AsyncSession, chatbot: Chatbot, request: ChatRequest, 
         yield "done", state.done_payload()
     finally:
         if record_usage:
-            await _finish(db, chatbot, channel, user_id, state)
+            # Shielded: when an SSE client disconnects, Starlette cancels this generator's task and
+            # an unshielded await here would be cancelled before the query log row is written.
+            with anyio.CancelScope(shield=True), anyio.move_on_after(_FINISH_TIMEOUT_SECONDS):
+                await _finish(db, chatbot, channel, user_id, state)
 
 
 async def _run(db: AsyncSession, chatbot: Chatbot, request: ChatRequest, config: RunConfig,

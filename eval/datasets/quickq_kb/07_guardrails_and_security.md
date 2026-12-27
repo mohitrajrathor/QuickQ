@@ -30,7 +30,7 @@ Every blocked request is recorded in the query logs with the status `blocked_inp
 - **Passwords** are hashed with bcrypt and never stored or logged in plain text.
 - **API keys** are random `sk_` keys shown only once and stored as SHA-256 hashes.
 - **Sessions** use short-lived JWT access tokens (30 minutes) and refresh tokens (7 days).
-- **Admin access** is granted to accounts whose email is listed in the `ADMIN_EMAILS` environment variable. Admin endpoints return HTTP 403 for everyone else, and an admin cannot demote or deactivate their own account.
+- **Admin access** is never granted at sign-up. The operator promotes an existing account with `python -m scripts.promote_admin <email>`, and admins can promote others from the Users page. Admin endpoints return HTTP 403 for everyone else, and an admin cannot demote or deactivate their own account.
 
 ## Tenant isolation
 

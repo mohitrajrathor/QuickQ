@@ -9,7 +9,7 @@ import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
+from sqlmodel import select, update
 
 from app.core.database import AsyncSessionLocal
 from app.models.chatbot import Chatbot
@@ -92,6 +92,20 @@ async def _load(db: AsyncSession, eval_run_id: uuid.UUID) -> tuple[EvalRun | Non
     return run, chatbot
 
 
+async def _claim(db: AsyncSession, run: EvalRun) -> bool:
+    """Atomically move the run to 'running' (compare-and-set), so a redelivered task cannot
+    score the same run twice and re-spend judge quota."""
+    statement = (
+        update(EvalRun)
+        .where(EvalRun.id == run.id, EvalRun.status.in_(("pending", "failed")))
+        .values(status="running")
+    )
+    claimed = (await db.execute(statement)).rowcount == 1
+    await db.commit()
+    await db.refresh(run)
+    return claimed
+
+
 async def _process_eval_run(eval_run_id: uuid.UUID, mode: str = "standard",
                             evaluator: RagasEvaluator | None = None) -> None:
     async with AsyncSessionLocal() as db:
@@ -101,8 +115,10 @@ async def _process_eval_run(eval_run_id: uuid.UUID, mode: str = "standard",
         if not chatbot:
             await _finish_run(db, run, "failed", "Chatbot not found")
             return
+        if not await _claim(db, run):
+            logger.warning("Eval run %s is already running; ignoring duplicate delivery", eval_run_id)
+            return
         evaluator = evaluator or RagasEvaluator()
-        run.status = "running"
         _set_optional(run, judge_model=evaluator.judge_model, ragas_version=ragas_version(), mode=mode,
                       error_message=None)
         db.add(run)
