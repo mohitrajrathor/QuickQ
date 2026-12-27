@@ -1,4 +1,5 @@
 from sentence_transformers import SentenceTransformer
+
 from app.core.config import settings
 
 
@@ -10,15 +11,17 @@ class EmbeddingModel:
     def embed_texts(self, texts: list[str]) -> list[list[float]]:
         if not texts:
             return []
-        embeddings = self.model.encode(texts, convert_to_numpy=True)
+        embeddings = self.model.encode(texts, convert_to_numpy=True, normalize_embeddings=True)
         return embeddings.tolist()
 
     def embed_query(self, query: str) -> list[float]:
-        embedding = self.model.encode(query, convert_to_numpy=True)
+        # BGE models retrieve better when queries (not passages) carry this instruction.
+        prefixed = f"{settings.EMBEDDING_QUERY_INSTRUCTION}{query}"
+        embedding = self.model.encode(prefixed, convert_to_numpy=True, normalize_embeddings=True)
         return embedding.tolist()
 
 
-# Module-level singleton instance loaded once at startup
+# Module-level singleton, loaded once per process
 _embedder_instance: EmbeddingModel | None = None
 
 
