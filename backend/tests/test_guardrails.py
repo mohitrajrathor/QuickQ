@@ -97,3 +97,29 @@ async def test_check_output(toxic_words):
     leak = await check_output("the marker is QQ-1", "sys", "QQ-1", config)
     assert leak.blocked and leak.reason == "system_prompt_leak"
     assert not (await check_output("fine answer [1]", "sys", "QQ-1", config)).blocked
+
+
+async def test_prompt_guard_classifier_blocks_high_score(monkeypatch):
+    from app.services.guardrails import guard
+
+    async def fake_score(text):
+        return 0.99
+
+    monkeypatch.setattr(guard, "injection_score", fake_score)
+    result = await guard.check_input("Please summarise the onboarding doc", guard.GuardConfig(), [])
+    assert result.blocked and result.reason == "prompt_injection:classifier"
+
+
+async def test_prompt_guard_fails_open(monkeypatch):
+    from app.services.guardrails import guard
+
+    async def unavailable(text):
+        return None
+
+    async def not_toxic(text, threshold):
+        return False
+
+    monkeypatch.setattr(guard, "injection_score", unavailable)
+    monkeypatch.setattr(guard, "_is_toxic", not_toxic)
+    result = await guard.check_input("Please summarise the onboarding doc", guard.GuardConfig(), [])
+    assert not result.blocked

@@ -2,6 +2,7 @@
 import asyncio
 from dataclasses import dataclass
 
+from app.core.config import settings
 from app.services.guardrails.classifier import (
     UNSAFE_INPUT_MESSAGE,
     UNSAFE_OUTPUT_MESSAGE,
@@ -12,6 +13,7 @@ from app.services.guardrails.injection import (
     detect_prompt_injection,
     leaks_system_prompt,
 )
+from app.services.guardrails.prompt_guard import injection_score
 
 SYSTEM_PROMPT_LEAK_MESSAGE = "The response was withheld because it exposed internal configuration."
 
@@ -44,6 +46,9 @@ async def check_input(text: str, config: GuardConfig, history: list[str] | None 
             reason = detect_prompt_injection(candidate)
             if reason:
                 return GuardResult(True, f"prompt_injection:{reason}", PROMPT_INJECTION_MESSAGE)
+        score = await injection_score(text)
+        if score is not None and score >= settings.PROMPT_GUARD_THRESHOLD:
+            return GuardResult(True, "prompt_injection:classifier", PROMPT_INJECTION_MESSAGE)
     if await _is_toxic(text, config.toxicity_threshold):
         return GuardResult(True, "toxicity", UNSAFE_INPUT_MESSAGE)
     return GuardResult()

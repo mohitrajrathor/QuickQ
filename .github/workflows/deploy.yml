@@ -168,7 +168,8 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v2
       - name: Copy compose + deploy script over IAP
         run: |
-          gcloud compute scp docker-compose.prod.yml infra/vm/deploy.sh "${WORKER_VM}:/tmp/" \
+          # Upload into the CI user's home: /tmp may hold same-named files owned by other users.
+          gcloud compute scp docker-compose.prod.yml infra/vm/deploy.sh "${WORKER_VM}:~/" \
             --project "$PROJECT_ID" --zone "$ZONE" --tunnel-through-iap \
             --strict-host-key-checking=no --quiet
       - name: Pull + restart worker stack
@@ -176,7 +177,7 @@ jobs:
           IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${{ vars.AR_REPO }}/quickq-api:${SHA}"
           gcloud compute ssh "$WORKER_VM" --project "$PROJECT_ID" --zone "$ZONE" --tunnel-through-iap \
             --strict-host-key-checking=no --ssh-key-expire-after=30m --quiet \
-            --command "sudo mkdir -p /opt/quickq && sudo install -m 0644 /tmp/docker-compose.prod.yml /opt/quickq/docker-compose.yml && sudo install -m 0755 /tmp/deploy.sh /opt/quickq/deploy.sh && sudo /opt/quickq/deploy.sh '${IMAGE}'"
+            --command "sudo mkdir -p /opt/quickq && sudo install -m 0644 ~/docker-compose.prod.yml /opt/quickq/docker-compose.yml && sudo install -m 0755 ~/deploy.sh /opt/quickq/deploy.sh && sudo /opt/quickq/deploy.sh '${IMAGE}'"
 
   frontend:
     name: Frontend - Vercel production

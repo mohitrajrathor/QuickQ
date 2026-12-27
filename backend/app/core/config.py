@@ -84,6 +84,12 @@ class Settings(BaseSettings):
     LLM_CIRCUIT_COOLDOWN_SECONDS: float = Field(default=30.0)
     LLM_TEMPERATURE: float = Field(default=0.2)
     LLM_MAX_TOKENS: int = Field(default=1024)
+    LLM_REASONING_EFFORT: str = Field(default="low")  # gpt-oss models: low | medium | high | "" to omit
+    # Prompt-injection classifier (Groq-hosted Llama Prompt Guard 2), layered on top of the heuristics
+    PROMPT_GUARD_ENABLED: bool = Field(default=True)
+    PROMPT_GUARD_MODEL: str = Field(default="meta-llama/llama-prompt-guard-2-86m")
+    PROMPT_GUARD_THRESHOLD: float = Field(default=0.8)
+    PROMPT_GUARD_TIMEOUT_SECONDS: float = Field(default=2.0)
     # Retrieval
     EMBEDDING_QUERY_INSTRUCTION: str = Field(default="Represent this sentence for searching relevant passages: ")
     RAG_CANDIDATE_MULTIPLIER: int = Field(default=4)  # candidates per list = top_k * multiplier before fusion/rerank
