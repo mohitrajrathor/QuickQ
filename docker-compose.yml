@@ -1,3 +1,5 @@
+# Local development stack:  cp .env.example .env && docker compose up --build
+# (production uses Cloud Run + Cloud SQL + docker-compose.prod.yml on the worker VM - see infra/README.md)
 services:
   postgres:
     image: pgvector/pgvector:pg16
@@ -36,16 +38,19 @@ services:
     container_name: rag_backend
     restart: always
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       - DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/chatbot_saas
       - REDIS_URL=redis://redis:6379/0
+      - ENVIRONMENT=development
+      - LOG_JSON=false
     ports:
       - "8000:8000"
     volumes:
       - ./backend:/app
-      - hf_cache:/root/.cache/huggingface
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    # models are baked into the image at /opt/models (HF_HOME), no cache volume needed
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app
     depends_on:
       postgres:
         condition: service_healthy
@@ -59,14 +64,16 @@ services:
     container_name: rag_worker
     restart: always
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       - DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/chatbot_saas
       - REDIS_URL=redis://redis:6379/0
+      - ENVIRONMENT=development
+      - LOG_JSON=false
     volumes:
       - ./backend:/app
-      - hf_cache:/root/.cache/huggingface
-    command: python -m celery -A app.tasks.celery_app worker --loglevel=info
+    command: python -m celery -A app.tasks.celery_app worker --loglevel=info --concurrency=1
     depends_on:
       postgres:
         condition: service_healthy
@@ -77,8 +84,12 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      target: dev
     container_name: rag_frontend
     restart: always
+    environment:
+      - VITE_API_URL=http://localhost:8000
+      - VITE_DEMO_CHATBOT_ID=${VITE_DEMO_CHATBOT_ID:-}
     ports:
       - "5173:5173"
     volumes:
@@ -90,4 +101,3 @@ services:
 
 volumes:
   postgres_data:
-  hf_cache:

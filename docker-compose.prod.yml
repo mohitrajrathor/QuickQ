@@ -1,0 +1,77 @@
+# QuickQ worker VM stack (quickq-worker, asia-south1-a).
+# Deployed to /opt/quickq/docker-compose.yml by .github/workflows/deploy.yml;
+# /opt/quickq/.env is rendered from Secret Manager by infra/vm/deploy.sh.
+#
+#   redis           - Celery broker/result backend + API rate limiting (password, internal VPC only)
+#   cloudsql-proxy  - Cloud SQL Auth Proxy v2 (IAM via the VM service account)
+#   worker          - Celery worker (same image as the Cloud Run API)
+name: quickq
+
+services:
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command:
+      - sh
+      - -c
+      - >-
+        exec redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes
+        --maxmemory 256mb --maxmemory-policy noeviction --protected-mode yes
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD missing}
+    ports:
+      # bound on the VM's NIC; firewall allows 6379 only from 10.0.0.0/8 (Cloud Run direct VPC egress)
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  cloudsql-proxy:
+    image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.14.3
+    restart: unless-stopped
+    command:
+      - --address=0.0.0.0
+      - --port=5432
+      - --structured-logs
+      - --health-check
+      - --http-address=0.0.0.0
+      - ${CLOUDSQL_INSTANCE:?CLOUDSQL_INSTANCE missing}
+    healthcheck:
+      test: ["CMD", "/cloud-sql-proxy", "wait", "--http-address=127.0.0.1", "--max=5s"]
+      interval: 15s
+      timeout: 6s
+      retries: 5
+      start_period: 10s
+
+  worker:
+    image: ${BACKEND_IMAGE:?BACKEND_IMAGE missing}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: ${WORKER_DATABASE_URL}
+      REDIS_URL: ${WORKER_REDIS_URL}
+    command:
+      - celery
+      - -A
+      - app.tasks.celery_app
+      - worker
+      - --loglevel=INFO
+      - --concurrency=${CELERY_CONCURRENCY:-1}
+      - --max-tasks-per-child=50
+      - --without-gossip
+      - --without-mingle
+    healthcheck:
+      disable: true
+    depends_on:
+      redis:
+        condition: service_healthy
+      cloudsql-proxy:
+        condition: service_started
+    mem_limit: 1800m
+
+volumes:
+  redis_data:
