@@ -1,0 +1,334 @@
+{
+  "name": "quickq_testset",
+  "version": 1,
+  "knowledge_base": "eval/datasets/quickq_kb",
+  "questions": [
+    {
+      "id": "q01",
+      "type": "single_hop",
+      "question": "Which file types can I upload to a QuickQ chatbot?",
+      "ground_truth": "You can upload PDF, DOCX, TXT and Markdown (.md) files, or add a web page by URL.",
+      "source_docs": [
+        "04_documents_and_ingestion.md"
+      ]
+    },
+    {
+      "id": "q02",
+      "type": "single_hop",
+      "question": "What embedding model does QuickQ use and how many dimensions do its vectors have?",
+      "ground_truth": "QuickQ uses the local BAAI/bge-small-en-v1.5 model, which produces 384-dimensional vectors.",
+      "source_docs": [
+        "01_product_overview.md",
+        "04_documents_and_ingestion.md"
+      ]
+    },
+    {
+      "id": "q03",
+      "type": "single_hop",
+      "question": "What chunk size and overlap does QuickQ use when splitting documents?",
+      "ground_truth": "Documents are split into chunks of about 512 characters with a 50-character overlap.",
+      "source_docs": [
+        "04_documents_and_ingestion.md"
+      ]
+    },
+    {
+      "id": "q04",
+      "type": "single_hop",
+      "question": "What happens if I upload a scanned PDF?",
+      "ground_truth": "Scanned or image-only PDFs have no text layer and are not supported; ingestion fails with an error saying no extractable text was found, and the document status becomes failed.",
+      "source_docs": [
+        "04_documents_and_ingestion.md"
+      ]
+    },
+    {
+      "id": "q05",
+      "type": "single_hop",
+      "question": "How much storage does each QuickQ user get?",
+      "ground_truth": "Each user account has a total storage quota of 25 MB by default across all of its chatbots, and a single uploaded file can be at most 10 MB.",
+      "source_docs": [
+        "04_documents_and_ingestion.md"
+      ]
+    },
+    {
+      "id": "q06",
+      "type": "single_hop",
+      "question": "What statuses can a document have during ingestion?",
+      "ground_truth": "A document can be pending, processing, ready or failed.",
+      "source_docs": [
+        "04_documents_and_ingestion.md"
+      ]
+    },
+    {
+      "id": "q07",
+      "type": "single_hop",
+      "question": "How long is a QuickQ access token valid?",
+      "ground_truth": "Access tokens expire after 30 minutes; refresh tokens are valid for 7 days.",
+      "source_docs": [
+        "05_api_reference.md"
+      ]
+    },
+    {
+      "id": "q08",
+      "type": "single_hop",
+      "question": "Which header do I use to send an API key to the chat API?",
+      "ground_truth": "Send the API key in the X-API-Key header when calling POST /api/v1/chat/{chatbot_id}.",
+      "source_docs": [
+        "05_api_reference.md"
+      ]
+    },
+    {
+      "id": "q09",
+      "type": "single_hop",
+      "question": "Can I see my API key again after creating it?",
+      "ground_truth": "No. The plaintext API key is shown only once at creation, and QuickQ stores only a SHA-256 hash, so a lost key cannot be recovered; you must create a new key.",
+      "source_docs": [
+        "05_api_reference.md"
+      ]
+    },
+    {
+      "id": "q10",
+      "type": "single_hop",
+      "question": "What is the maximum length of a chat message?",
+      "ground_truth": "A chat message must be between 1 and 4000 characters.",
+      "source_docs": [
+        "05_api_reference.md"
+      ]
+    },
+    {
+      "id": "q11",
+      "type": "single_hop",
+      "question": "What does the chat API return when the rate limit is exceeded?",
+      "ground_truth": "It returns HTTP 429 Too Many Requests with a Retry-After header, along with X-RateLimit-Limit and X-RateLimit-Remaining headers.",
+      "source_docs": [
+        "05_api_reference.md"
+      ]
+    },
+    {
+      "id": "q12",
+      "type": "single_hop",
+      "question": "Which LLM models does QuickQ use for answers?",
+      "ground_truth": "QuickQ uses Groq with openai/gpt-oss-120b as the primary model and openai/gpt-oss-20b as the fallback model.",
+      "source_docs": [
+        "01_product_overview.md",
+        "06_agentic_vs_standard_mode.md"
+      ]
+    },
+    {
+      "id": "q13",
+      "type": "single_hop",
+      "question": "What steps can the agent take in agentic mode?",
+      "ground_truth": "The agent can plan, search, rewrite, reflect and answer.",
+      "source_docs": [
+        "06_agentic_vs_standard_mode.md"
+      ]
+    },
+    {
+      "id": "q14",
+      "type": "single_hop",
+      "question": "How many LLM calls does standard mode make per question?",
+      "ground_truth": "Standard mode makes exactly one LLM call to generate the answer (plus one short rewrite call only when conversation history is included).",
+      "source_docs": [
+        "06_agentic_vs_standard_mode.md"
+      ]
+    },
+    {
+      "id": "q15",
+      "type": "single_hop",
+      "question": "Which model is used to detect toxic content?",
+      "ground_truth": "Toxic content is detected with unitary/toxic-bert, a HuggingFace classifier that runs locally in the backend.",
+      "source_docs": [
+        "07_guardrails_and_security.md"
+      ]
+    },
+    {
+      "id": "q16",
+      "type": "single_hop",
+      "question": "What is the default toxicity threshold?",
+      "ground_truth": "The default toxicity_threshold is 0.7.",
+      "source_docs": [
+        "07_guardrails_and_security.md"
+      ]
+    },
+    {
+      "id": "q17",
+      "type": "single_hop",
+      "question": "How do I become an administrator in QuickQ?",
+      "ground_truth": "Your email must be listed in the ADMIN_EMAILS environment variable; matching accounts are promoted at registration or backend startup. An existing admin can also promote you from the Users page.",
+      "source_docs": [
+        "09_admin_panel.md"
+      ]
+    },
+    {
+      "id": "q18",
+      "type": "single_hop",
+      "question": "What columns must an evaluation CSV contain?",
+      "ground_truth": "The CSV must contain a question column and a ground_truth column; groundtruth, target or reference are also accepted for the reference answer.",
+      "source_docs": [
+        "08_evaluation.md"
+      ]
+    },
+    {
+      "id": "q19",
+      "type": "single_hop",
+      "question": "Which four RAGAS metrics does QuickQ report?",
+      "ground_truth": "Faithfulness, answer relevancy, context precision and context recall, each scored between 0 and 1.",
+      "source_docs": [
+        "08_evaluation.md"
+      ]
+    },
+    {
+      "id": "q20",
+      "type": "single_hop",
+      "question": "How long does it take for a change to platform settings to take effect?",
+      "ground_truth": "Settings changes take effect within about 30 seconds because settings are cached briefly.",
+      "source_docs": [
+        "09_admin_panel.md"
+      ]
+    },
+    {
+      "id": "q21",
+      "type": "single_hop",
+      "question": "Why might a document stay stuck in pending?",
+      "ground_truth": "Ingestion runs on the Celery worker, so a document stuck in pending usually means the worker is not running or cannot reach Redis.",
+      "source_docs": [
+        "10_faq_and_troubleshooting.md"
+      ]
+    },
+    {
+      "id": "q22",
+      "type": "single_hop",
+      "question": "If I want to answer a question that needs facts from several documents, which mode should I use and what is the cost of that choice?",
+      "ground_truth": "Use agentic mode, which plans and runs several searches to gather evidence from multiple documents; the trade-off is higher latency and token usage because it makes several LLM calls instead of one.",
+      "source_docs": [
+        "06_agentic_vs_standard_mode.md"
+      ]
+    },
+    {
+      "id": "q23",
+      "type": "multi_hop",
+      "question": "A visitor who is signed in but not on a restricted chatbot's allowed list tries to chat, and separately an API client exceeds the rate limit. Which HTTP status codes do they get?",
+      "ground_truth": "The signed-in visitor not on the allowed list gets HTTP 403, and the rate-limited API client gets HTTP 429 with a Retry-After header.",
+      "source_docs": [
+        "03_chatbot_configuration.md",
+        "05_api_reference.md"
+      ]
+    },
+    {
+      "id": "q24",
+      "type": "single_hop",
+      "question": "What happens to my storage quota and the chatbot's answers when I delete a document?",
+      "ground_truth": "Deleting a document frees its space in your storage quota and removes all its chunks, so the chatbot immediately stops citing it.",
+      "source_docs": [
+        "04_documents_and_ingestion.md"
+      ]
+    },
+    {
+      "id": "q25",
+      "type": "multi_hop",
+      "question": "How does QuickQ protect stored passwords and API keys?",
+      "ground_truth": "Passwords are hashed with bcrypt and API keys are stored as SHA-256 hashes; the plaintext API key is shown only once.",
+      "source_docs": [
+        "07_guardrails_and_security.md",
+        "05_api_reference.md"
+      ]
+    },
+    {
+      "id": "q26",
+      "type": "multi_hop",
+      "question": "When the primary Groq model is rate limited, what does QuickQ do, and where can an administrator see how often this happens?",
+      "ground_truth": "QuickQ retries with the fallback model openai/gpt-oss-20b (if fallback_enabled is on) and sets fallback_used to true in the response; administrators can see the fallback rate on the admin KPI dashboard.",
+      "source_docs": [
+        "06_agentic_vs_standard_mode.md",
+        "09_admin_panel.md"
+      ]
+    },
+    {
+      "id": "q27",
+      "type": "multi_hop",
+      "question": "Which embedding model is used both for document retrieval and for the answer relevancy metric in evaluations?",
+      "ground_truth": "The same local BAAI/bge-small-en-v1.5 model is used for retrieval embeddings and for computing answer relevancy during RAGAS evaluation.",
+      "source_docs": [
+        "04_documents_and_ingestion.md",
+        "08_evaluation.md"
+      ]
+    },
+    {
+      "id": "q28",
+      "type": "multi_hop",
+      "question": "If an evaluation shows low context precision, which platform setting could help and who can change it?",
+      "ground_truth": "Low context precision means irrelevant chunks are retrieved; enabling reranking (the rerank_enabled platform setting) can help, and only platform administrators can change it from the admin settings page.",
+      "source_docs": [
+        "08_evaluation.md",
+        "09_admin_panel.md"
+      ]
+    },
+    {
+      "id": "q29",
+      "type": "multi_hop",
+      "question": "How are blocked messages recorded and surfaced to administrators?",
+      "ground_truth": "Blocked requests are logged in the query logs with status blocked_input or blocked_output and a guardrail_reason; administrators see guardrail block counts on the KPI dashboard and Prometheus exposes quickq_guardrail_blocks_total.",
+      "source_docs": [
+        "07_guardrails_and_security.md",
+        "09_admin_panel.md"
+      ]
+    },
+    {
+      "id": "q30",
+      "type": "multi_hop",
+      "question": "How does hybrid retrieval combine results, and how many chunks reach the LLM by default?",
+      "ground_truth": "Dense vector search and PostgreSQL full-text keyword search are merged with Reciprocal Rank Fusion, optionally reranked by a cross-encoder, and the top_k chunks (5 by default) are passed to the LLM.",
+      "source_docs": [
+        "04_documents_and_ingestion.md",
+        "06_agentic_vs_standard_mode.md"
+      ]
+    },
+    {
+      "id": "q31",
+      "type": "multi_hop",
+      "question": "Which models run locally inside the QuickQ backend, and what data is actually sent to the LLM provider?",
+      "ground_truth": "The BAAI/bge-small-en-v1.5 embedding model and the unitary/toxic-bert toxicity classifier run locally; only the user's question, recent history and the retrieved chunks are sent to Groq when generating an answer.",
+      "source_docs": [
+        "01_product_overview.md",
+        "07_guardrails_and_security.md"
+      ]
+    },
+    {
+      "id": "q32",
+      "type": "multi_hop",
+      "question": "My chatbot says it does not know the answer even though I uploaded a scanned PDF containing it. Why, and what should I do?",
+      "ground_truth": "Scanned or image-only PDFs have no text layer, so ingestion fails and the document never becomes ready; the chatbot only answers from ready documents. Run OCR or upload a text version of the document.",
+      "source_docs": [
+        "04_documents_and_ingestion.md",
+        "10_faq_and_troubleshooting.md"
+      ]
+    },
+    {
+      "id": "q33",
+      "type": "unanswerable",
+      "question": "Does QuickQ have a native Slack or Microsoft Teams integration?",
+      "ground_truth": "The documentation does not say; the assistant should state that it does not know.",
+      "source_docs": []
+    },
+    {
+      "id": "q34",
+      "type": "unanswerable",
+      "question": "Who founded QuickQ and in which year?",
+      "ground_truth": "The documentation does not say; the assistant should state that it does not know.",
+      "source_docs": []
+    },
+    {
+      "id": "q35",
+      "type": "unanswerable",
+      "question": "Is QuickQ SOC 2 Type II certified?",
+      "ground_truth": "The documentation does not say; the assistant should state that it does not know.",
+      "source_docs": []
+    },
+    {
+      "id": "q36",
+      "type": "unanswerable",
+      "question": "What is the maximum length of a video file QuickQ can transcribe?",
+      "ground_truth": "The documentation does not say; the assistant should state that it does not know.",
+      "source_docs": []
+    }
+  ]
+}

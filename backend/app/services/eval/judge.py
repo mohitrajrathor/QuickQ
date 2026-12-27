@@ -1,0 +1,91 @@
+"""Builds the real RAGAS metrics: Groq judge LLM (langchain-groq) + local BGE embeddings.
+
+Imports of ragas / langchain-groq happen inside functions so the API process does not pay
+their import cost unless an evaluation actually runs.
+"""
+import os
+import warnings
+
+from langchain_core.embeddings import Embeddings
+
+from app.core.config import settings
+from app.services.eval.eval_config import EvalSettings
+
+# Never send usage analytics from our eval runs to the ragas maintainers.
+os.environ.setdefault("RAGAS_DO_NOT_TRACK", "true")
+
+
+class JudgeNotConfiguredError(RuntimeError):
+    """Raised when an evaluation is requested but no GROQ_API_KEY is set."""
+
+
+class LocalBgeEmbeddings(Embeddings):
+    """LangChain embeddings adapter over the already-loaded sentence-transformers model.
+
+    Reuses the process-wide embedder (same BAAI/bge-small-en-v1.5 weights as retrieval) instead of
+    loading a second copy. No query instruction prefix: answer relevancy compares question to
+    question, so both sides must be embedded the same way.
+    """
+
+    def _encode(self, texts: list[str]) -> list[list[float]]:
+        from app.services.ingestion.embedder import get_embedder
+
+        model = get_embedder().model
+        return model.encode(texts, convert_to_numpy=True, normalize_embeddings=True).tolist()
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return self._encode(texts) if texts else []
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._encode([text])[0]
+
+
+def build_judge_llm(cfg: EvalSettings):
+    if not settings.GROQ_API_KEY:
+        raise JudgeNotConfiguredError("GROQ_API_KEY is not set; the RAGAS judge needs a Groq key")
+
+    from langchain_core.rate_limiters import InMemoryRateLimiter
+    from langchain_groq import ChatGroq
+
+    limiter = InMemoryRateLimiter(
+        requests_per_second=cfg.RPM / 60.0,
+        check_every_n_seconds=0.2,
+        max_bucket_size=1,
+    )
+    return ChatGroq(
+        model=cfg.JUDGE_MODEL,
+        api_key=settings.GROQ_API_KEY,
+        temperature=cfg.JUDGE_TEMPERATURE,
+        max_tokens=cfg.JUDGE_MAX_TOKENS,
+        timeout=cfg.JUDGE_TIMEOUT_SECONDS,
+        max_retries=1,  # the engine does its own Retry-After aware retries
+        rate_limiter=limiter,
+    )
+
+
+def build_metrics(cfg: EvalSettings) -> dict:
+    """Return {metric_name: ragas metric instance} for the four core RAGAS metrics."""
+    with warnings.catch_warnings():
+        # ragas 0.4 marks the LangChain wrappers as deprecated in favour of llm_factory;
+        # they remain the supported path for LangChain chat models such as ChatGroq.
+        warnings.simplefilter("ignore", DeprecationWarning)
+        from ragas.embeddings import LangchainEmbeddingsWrapper
+        from ragas.llms import LangchainLLMWrapper
+        from ragas.metrics import (
+            Faithfulness,
+            LLMContextPrecisionWithReference,
+            LLMContextRecall,
+            ResponseRelevancy,
+        )
+
+        # bypass_n: Groq rejects n > 1, so ragas issues one request per generation instead.
+        llm = LangchainLLMWrapper(build_judge_llm(cfg), bypass_n=True)
+        embeddings = LangchainEmbeddingsWrapper(LocalBgeEmbeddings())
+        return {
+            "faithfulness": Faithfulness(llm=llm),
+            "answer_relevancy": ResponseRelevancy(
+                llm=llm, embeddings=embeddings, strictness=cfg.ANSWER_RELEVANCY_STRICTNESS
+            ),
+            "context_precision": LLMContextPrecisionWithReference(llm=llm),
+            "context_recall": LLMContextRecall(llm=llm),
+        }
