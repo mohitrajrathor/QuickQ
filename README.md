@@ -10,7 +10,7 @@ A multi-user SaaS platform for creating, managing, and deploying AI-powered chat
 - **Document Ingestion Pipeline**: Ingest PDF, DOCX, TXT files, or web URLs with automated text extraction, chunking, and vector embedding.
 - **Vector Search with pgvector**: Self-hosted PostgreSQL database using `pgvector` for fast cosine-similarity context retrieval.
 - **Safety Guardrails**: Input/output toxicity classification powered by HuggingFace `unitary/toxic-bert`.
-- **LLM Abstraction**: Flexible support for Groq (`llama-3.3-70b-versatile`) and NVIDIA NIM (`meta/llama-3.1-70b-instruct`).
+- **LLM with fallback**: Groq `llama-3.3-70b-versatile` as primary with automatic failover to `llama-3.1-8b-instant` (retries, circuit breaker).
 - **Async Task Worker**: Background document ingestion and RAGAS evaluation processing via Celery and Redis.
 - **API Key & Web Access Control**: Generate API keys for third-party REST integration or share public/restricted web chat links.
 - **RAG Evaluation (RAGAS)**: Score chatbot accuracy (faithfulness, relevancy, recall, precision) using uploaded test sets.
@@ -25,7 +25,7 @@ A multi-user SaaS platform for creating, managing, and deploying AI-powered chat
 - **Background Tasks**: Celery, Redis
 - **Embedding Model**: `BAAI/bge-small-en-v1.5` (local HuggingFace sentence transformer, 384 dimensions)
 - **Guardrails**: `unitary/toxic-bert` (local HuggingFace classifier)
-- **LLM Providers**: Groq API, NVIDIA NIM API
+- **LLM Provider**: Groq API (primary + fallback model)
 
 ---
 
@@ -41,7 +41,7 @@ A multi-user SaaS platform for creating, managing, and deploying AI-powered chat
 
 - Docker and Docker Compose (recommended)
 - Python 3.11+ and Node.js 18+ (if running locally without Docker)
-- A [Groq API Key](https://console.groq.com/) or [NVIDIA NIM Key](https://build.nvidia.com/)
+- A [Groq API Key](https://console.groq.com/)
 
 ---
 
