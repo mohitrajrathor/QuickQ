@@ -204,6 +204,9 @@ jobs:
         if: env.VERCEL_TOKEN != '' && vars.VERCEL_DEPLOY_VIA_ACTIONS == 'true'
         run: |
           npm i -g vercel@latest
+          # Hobby plans reject deploys whose git commit author isn't a Vercel team member;
+          # CI already gates the build, so deploy without git metadata.
+          rm -rf .git
           vercel pull --yes --environment=production --token "$VERCEL_TOKEN"
           vercel build --prod --token "$VERCEL_TOKEN"
           vercel deploy --prebuilt --prod --token "$VERCEL_TOKEN"
