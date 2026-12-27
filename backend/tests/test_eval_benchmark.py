@@ -171,6 +171,15 @@ def test_load_test_summary_separates_429_from_errors():
     assert report["error_rate"] == round(2 / 11, 4)
     assert report["guardrail_block_rate"] == 1.0
     assert report["throughput_rps"] == 5.5
+    assert report["error_rate_excluding_429"] == report["error_rate"]
+    assert report["non_2xx_rate"] == round(5 / 11, 4)  # 429s included
+
+
+async def test_benchmark_aborts_when_primary_call_budget_is_exceeded(capsys):
+    args = run_benchmark.parse_args(["--dry-run", "--limit", "4", "--max-primary-calls", "10"])
+    with pytest.raises(SystemExit, match="exceeds --max-primary-calls"):
+        await run_benchmark.run(args)  # 4 standard + 4 x 5 agentic = 24 > 10
+    assert "Estimated primary-model calls: ~24" in capsys.readouterr().out
 
 
 def test_load_test_chat_target_requires_opt_in():

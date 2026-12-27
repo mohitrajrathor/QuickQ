@@ -39,18 +39,27 @@ def _metric(metric_id: str, label: str, value, fmt: str) -> dict:
     return {"id": metric_id, "label": label, "value": value, "format": fmt}
 
 
+def _all_metrics_scored(bench: dict) -> bool:
+    if bench.get("metrics_complete") is not None:
+        return bool(bench["metrics_complete"])
+    scored = bench.get("metrics_scored")
+    return scored is None or set(scored) == {key for key, _ in RAGAS_KEYS}
+
+
 def _ragas_group(bench: dict) -> dict:
     standard = bench.get("modes", {}).get("standard", {})
     agentic = bench.get("modes", {}).get("agentic", {})
     metrics = [_metric(key, f"{label} (standard)", standard.get(key), "score") for key, label in RAGAS_KEYS]
     metrics.append(_metric("agentic_faithfulness", "Faithfulness (agentic)", agentic.get("faithfulness"), "score"))
     metrics.append(_metric("agentic_context_recall", "Context recall (agentic)", agentic.get("context_recall"), "score"))
-    n = bench.get("n_questions")
+    n = standard.get("n_scored") or bench.get("n_questions")
     judge = bench.get("judge_model")
     description = "Scored with RAGAS on the QuickQ knowledge-base test set"
     if n:
-        description += f" ({n} questions"
+        description += f" ({n} answerable questions scored"
         description += f", judge {judge})" if judge else ")"
+    if bench and not _all_metrics_scored(bench):
+        description += ". Metrics shown as a dash were not measured in this run"
     return {"id": "ragas", "title": "Answer quality (RAGAS)", "description": description + ".", "metrics": metrics}
 
 
@@ -71,11 +80,20 @@ def _performance_group(bench: dict) -> dict:
     }
 
 
+# The production default (platform settings: hybrid_search_enabled + rerank_enabled), then older runs.
+RETRIEVAL_CONFIGS = (
+    ("hybrid_rerank", "Hybrid (dense + full-text, RRF) retrieval with reranking, as configured in production"),
+    ("hybrid", "Hybrid (dense + full-text, RRF) retrieval without reranking"),
+)
+
+
 def _retrieval_group(retrieval: dict) -> dict:
-    hybrid = retrieval.get("configs", {}).get("hybrid", {})
+    configs = retrieval.get("configs", {})
+    name, label = next(((n, d) for n, d in RETRIEVAL_CONFIGS if n in configs), RETRIEVAL_CONFIGS[0])
+    hybrid = configs.get(name, {})
     k = retrieval.get("top_k", 5)
     n = retrieval.get("n_questions")
-    description = "Hybrid (dense + full-text, RRF) retrieval on the demo knowledge base, no LLM involved"
+    description = f"{label}, on the demo knowledge base, no LLM involved"
     description += f" ({n} answerable questions)." if n else "."
     return {
         "id": "retrieval",

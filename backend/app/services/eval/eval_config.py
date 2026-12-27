@@ -21,6 +21,9 @@ class EvalSettings(BaseSettings):
     BACKOFF_BASE_SECONDS: float = Field(default=4.0)
     ANSWER_RELEVANCY_STRICTNESS: int = Field(default=1, ge=1, le=5)  # generated questions per answer
     CACHE_DIR: str = Field(default=".eval_cache")
+    # Comma list of metrics to compute (subset of faithfulness, answer_relevancy, context_precision,
+    # context_recall). Lets a quota-limited run skip the costliest metric and resume it later from cache.
+    METRICS: str = Field(default="faithfulness,answer_relevancy,context_precision,context_recall")
     MAX_QUESTIONS: int = Field(default=100, ge=1)  # per eval run uploaded through the API
 
     model_config = SettingsConfigDict(

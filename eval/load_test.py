@@ -3,6 +3,7 @@
 Targets (pick with --target):
   health     GET /health                     (no DB, no LLM)
   ready      GET /ready                      (DB + Redis check)
+  info       GET /api/v1/chat/web/<id>/info  (DB read of the public chatbot, no LLM, not rate limited)
   guardrail  POST chat with a prompt-injection message that the input guardrail blocks
              before retrieval or any LLM call: exercises auth, rate limiting, guardrails,
              logging and metrics without spending Groq quota (the default)
@@ -37,7 +38,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--api-url", default=os.getenv("QUICKQ_API_URL", "http://localhost:8000"))
     p.add_argument("--chatbot-id", default=os.getenv("DEMO_CHATBOT_ID") or os.getenv("VITE_DEMO_CHATBOT_ID"))
     p.add_argument("--api-key", default=os.getenv("QUICKQ_API_KEY"))
-    p.add_argument("--target", choices=("health", "ready", "guardrail", "chat"), default="guardrail")
+    p.add_argument("--target", choices=("health", "ready", "info", "guardrail", "chat"), default="guardrail")
     p.add_argument("--concurrency", type=int, default=20)
     p.add_argument("--requests", type=int, default=60, help="Total requests to send")
     p.add_argument("--timeout", type=float, default=60.0)
@@ -52,6 +53,8 @@ def build_request(args: argparse.Namespace, index: int, questions: list[str]) ->
     base = args.api_url.rstrip("/")
     if args.target in ("health", "ready"):
         return "GET", f"{base}/{args.target}", None, {}
+    if args.target == "info":
+        return "GET", f"{base}/api/v1/chat/web/{args.chatbot_id}/info", None, {}
     target = ChatTarget(api_url=base, chatbot_id=args.chatbot_id, api_key=args.api_key)
     message = GUARDRAIL_PROBE if args.target == "guardrail" else questions[index % len(questions)]
     return "POST", target.url, {"message": message, "stream": False}, target.request_headers()
@@ -76,6 +79,10 @@ async def worker(client: httpx.AsyncClient, args: argparse.Namespace, queue: asy
         results.append(record)
 
 
+def _is_2xx(status: int | None) -> bool:
+    return status is not None and 200 <= status < 300
+
+
 def summarize(args: argparse.Namespace, results: list[dict], elapsed: float) -> dict:
     statuses = Counter(str(r["status"]) for r in results)
     successes = [r for r in results if r["status"] == 200]
@@ -93,7 +100,10 @@ def summarize(args: argparse.Namespace, results: list[dict], elapsed: float) -> 
         "p50_ms": percentile(latencies, 50),
         "p95_ms": percentile(latencies, 95),
         "p99_ms": percentile(latencies, 99),
+        # error_rate excludes 429s (throttling is reported separately); non_2xx_rate counts everything.
         "error_rate": round(len(errors) / len(results), 4) if results else None,
+        "error_rate_excluding_429": round(len(errors) / len(results), 4) if results else None,
+        "non_2xx_rate": round(sum(1 for r in results if not _is_2xx(r["status"])) / len(results), 4) if results else None,
         "rate_limited_429": statuses.get("429", 0),
         "status_counts": dict(statuses),
     }
@@ -105,7 +115,7 @@ def summarize(args: argparse.Namespace, results: list[dict], elapsed: float) -> 
 
 
 def _validate(args: argparse.Namespace) -> None:
-    if args.target in ("guardrail", "chat") and not args.chatbot_id and not args.dry_run:
+    if args.target in ("info", "guardrail", "chat") and not args.chatbot_id and not args.dry_run:
         raise SystemExit("--chatbot-id is required for chat targets (or set DEMO_CHATBOT_ID)")
     if args.target == "chat":
         if not args.allow_llm:

@@ -116,6 +116,11 @@ class RagasEvaluator:
         self.judge_model = self.config.JUDGE_MODEL
         self.cache = cache if cache is not None else ScoreCache(self.config.CACHE_DIR)
         self._metrics = metrics
+        wanted = {m.strip() for m in self.config.METRICS.split(",") if m.strip()}
+        unknown = wanted - set(METRIC_NAMES)
+        if unknown:
+            raise ValueError(f"Unknown EVAL_METRICS {sorted(unknown)}; choose from {METRIC_NAMES}")
+        self.metric_names = tuple(m for m in METRIC_NAMES if m in wanted)
 
     @property
     def metrics(self) -> dict[str, Any]:
@@ -187,7 +192,7 @@ class RagasEvaluator:
 
     async def score_sample(self, sample: EvalSample) -> SampleScore:
         result = SampleScore()
-        for name in METRIC_NAMES:
+        for name in self.metric_names:
             skip, value, reason = self._skip_value(name, sample)
             if skip:
                 result.scores[name] = value
