@@ -11,7 +11,7 @@ import { formatBytes } from '@/utils/format'
 import { fileCache } from './fileCache'
 
 const MAX_MB = Number(import.meta.env.VITE_MAX_UPLOAD_MB) || 10
-const EXT = ['pdf', 'docx', 'txt']
+const EXT = ['pdf', 'docx', 'txt', 'md']
 
 const store = useChatbotStore()
 const toast = useToast()
@@ -22,7 +22,7 @@ const queue = ref([])
 
 function validate(file) {
   const ext = file.name.split('.').pop()?.toLowerCase()
-  if (!EXT.includes(ext)) return `“${file.name}” is a .${ext} file. Upload PDF, DOCX or TXT.`
+  if (!EXT.includes(ext)) return `“${file.name}” is a .${ext} file. Upload PDF, DOCX, TXT or Markdown.`
   if (file.size > MAX_MB * 1024 * 1024) return `“${file.name}” is ${formatBytes(file.size)}. The limit is ${MAX_MB} MB.`
   if (file.size === 0) return `“${file.name}” is empty.`
   return ''
@@ -78,10 +78,10 @@ defineExpose({ uploadOne })
     >
       <span class="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent-fg"><i class="pi pi-cloud-upload" aria-hidden="true" /></span>
       <p class="text-sm font-medium text-fg">Drag and drop files here</p>
-      <p class="mt-1 text-xs text-muted">PDF, DOCX or TXT · up to {{ MAX_MB }} MB each</p>
+      <p class="mt-1 text-xs text-muted">PDF, DOCX, TXT or Markdown · up to {{ MAX_MB }} MB each</p>
       <label class="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 focus-within:ring-2 focus-within:ring-indigo-500 focus-within:ring-offset-2">
         <i class="pi pi-folder-open text-xs" aria-hidden="true" /> Browse files
-        <input ref="input" type="file" class="sr-only" multiple accept=".pdf,.docx,.txt" @change="handleFiles($event.target.files)" />
+        <input ref="input" type="file" class="sr-only" multiple accept=".pdf,.docx,.txt,.md" @change="handleFiles($event.target.files)" />
       </label>
     </div>
     <UrlIngestForm />

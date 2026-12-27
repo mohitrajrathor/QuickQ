@@ -12,11 +12,13 @@ const { flags, mark } = useOnboarding()
 
 const steps = computed(() => {
   const base = props.firstChatbotId ? `/dashboard/chatbots/${props.firstChatbotId}` : null
+  // Later steps only count while a chatbot exists (flags outlive a deleted chatbot).
+  const hasBot = props.hasChatbot
   return [
     { id: 'create', label: 'Create a chatbot', hint: 'Name it and write its instructions.', done: props.hasChatbot, action: () => emit('create') },
-    { id: 'upload', label: 'Upload a document', hint: 'PDF, DOCX, TXT or a URL.', done: props.hasDocument || !!flags.value.upload, to: base && `${base}/knowledge` },
-    { id: 'chat', label: 'Test it in the playground', hint: 'Ask a question and check the citations.', done: !!flags.value.chat, to: base && `${base}/playground` },
-    { id: 'key', label: 'Create an API key', hint: 'Call your chatbot from your own app.', done: !!flags.value.key, to: base && `${base}/api` },
+    { id: 'upload', label: 'Upload a document', hint: 'PDF, DOCX, TXT, Markdown or a URL.', done: hasBot && (props.hasDocument || !!flags.value.upload), to: base && `${base}/knowledge` },
+    { id: 'chat', label: 'Test it in the playground', hint: 'Ask a question and check the citations.', done: hasBot && !!flags.value.chat, to: base && `${base}/playground` },
+    { id: 'key', label: 'Create an API key', hint: 'Call your chatbot from your own app.', done: hasBot && !!flags.value.key, to: base && `${base}/api` },
   ]
 })
 const doneCount = computed(() => steps.value.filter((s) => s.done).length)

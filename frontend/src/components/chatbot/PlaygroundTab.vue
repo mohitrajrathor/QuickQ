@@ -43,7 +43,7 @@ onMounted(() => {
         :chatbot-id="store.bot.id"
         :fallback-info="fallbackInfo"
         show-meta
-        body-class="h-[calc(100vh-430px)] min-h-[360px]"
+        body-class="h-[calc(100vh-430px)] min-h-[360px] flex-none"
         @sent="mark('chat')"
       />
     </div>

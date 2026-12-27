@@ -1,12 +1,12 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { useRouter } from 'vue-router'
 import Menu from 'primevue/menu'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 import { useTheme } from '@/composables/useTheme'
+import { useSignOut } from '@/composables/useSignOut'
 
-const router = useRouter()
+const signOut = useSignOut()
 const auth = useAuthStore()
 const ui = useUiStore()
 const { preference, setTheme } = useTheme()
@@ -27,10 +27,7 @@ const items = computed(() => [
   {
     label: 'Sign out',
     icon: 'pi pi-sign-out',
-    command: () => {
-      auth.logout()
-      router.push({ name: 'login' })
-    },
+    command: signOut,
   },
 ])
 </script>

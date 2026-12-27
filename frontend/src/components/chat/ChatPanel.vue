@@ -16,7 +16,8 @@ const props = defineProps({
   suggestions: { type: Array, default: () => [] },
   showMeta: { type: Boolean, default: false },
   showHeader: { type: Boolean, default: true },
-  bodyClass: { type: String, default: 'h-[460px]' },
+  /** Height of the message area. Give a fixed height plus flex-none, or flex-1 min-h-0 inside a sized parent. */
+  bodyClass: { type: String, default: 'h-[460px] flex-none' },
 })
 const emit = defineEmits(['sent', 'info'])
 
@@ -114,7 +115,7 @@ onMounted(loadInfo)
     <ChatUnavailable v-if="unavailable" :status="unavailable.status" :message="unavailable.message" :class="bodyClass" @retry="loadInfo" />
 
     <template v-else>
-      <div ref="scroller" class="flex-1 space-y-5 overflow-y-auto px-4 py-5" :class="bodyClass" aria-live="polite" :aria-busy="isBusy">
+      <div ref="scroller" class="space-y-5 overflow-y-auto px-4 py-5" :class="bodyClass" aria-live="polite" :aria-busy="isBusy">
         <div v-if="loadingInfo" class="space-y-3">
           <div class="h-4 w-2/3 animate-pulse rounded bg-subtle" />
           <div class="h-4 w-1/2 animate-pulse rounded bg-subtle" />

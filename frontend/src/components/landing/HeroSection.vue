@@ -9,7 +9,7 @@ const POINTS = ['Answers cite their sources', 'Agentic multi-step retrieval', 'G
 <template>
   <section class="relative overflow-hidden">
     <div class="qq-grid-bg pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
-    <div class="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-14 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pt-20">
+    <div class="relative mx-auto grid max-w-6xl items-start gap-12 px-4 pb-16 pt-14 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pt-20">
       <div>
         <a :href="GITHUB_URL" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-fg-2 hover:border-indigo-300">
           <span class="rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent-fg">Open source</span>

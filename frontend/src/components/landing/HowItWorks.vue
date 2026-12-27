@@ -3,7 +3,7 @@ import SectionHeading from './SectionHeading.vue'
 
 const STEPS = [
   { n: 1, title: 'Create a chatbot', text: 'Give it a name and instructions, then choose public or restricted to a list of emails.' },
-  { n: 2, title: 'Add knowledge', text: 'Drop in PDF, DOCX or TXT files, or paste a URL. A background worker chunks and embeds them.' },
+  { n: 2, title: 'Add knowledge', text: 'Drop in PDF, DOCX, TXT or Markdown files, or paste a URL. A background worker chunks and embeds them.' },
   { n: 3, title: 'Test in the playground', text: 'Ask questions, compare Standard and Agentic modes, and inspect citations and agent steps.' },
   { n: 4, title: 'Ship and measure', text: 'Create an API key, embed the chat, and run a RAGAS evaluation to track quality over time.' },
 ]

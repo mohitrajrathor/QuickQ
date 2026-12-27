@@ -6,7 +6,7 @@ const SUGGESTIONS = ['What is QuickQ?', 'How does agentic mode work?', 'How are 
 </script>
 
 <template>
-  <ChatPanel v-if="DEMO_CHATBOT_ID" :chatbot-id="DEMO_CHATBOT_ID" :suggestions="SUGGESTIONS" show-meta body-class="h-[420px]" />
+  <ChatPanel v-if="DEMO_CHATBOT_ID" :chatbot-id="DEMO_CHATBOT_ID" :suggestions="SUGGESTIONS" show-meta body-class="h-[420px] flex-none" />
   <div v-else class="flex h-[480px] flex-col items-center justify-center rounded-lg border border-dashed border-line-strong bg-surface px-8 text-center">
     <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent-fg">
       <i class="pi pi-comments" aria-hidden="true" />

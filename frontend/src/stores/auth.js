@@ -82,9 +82,12 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function logout() {
+    const refreshToken = tokens.refresh
     user.value = null
     accessToken.value = ''
     tokens.clear()
+    // Revoke the refresh token server-side; the local session is already gone either way.
+    if (refreshToken) authService.logout(refreshToken).catch(() => {})
   }
 
   return {

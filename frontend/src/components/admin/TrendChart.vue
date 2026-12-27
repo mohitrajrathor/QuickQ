@@ -16,6 +16,8 @@ const props = defineProps({
   series: { type: Array, default: () => [] },
   format: { type: Function, default: (v) => String(v ?? '—') },
   loading: { type: Boolean, default: false },
+  /** The last bucket is the current, still-filling period: draw it dashed so a dip doesn't read as an outage. */
+  partialLast: { type: Boolean, default: true },
 })
 
 const { isDark } = useTheme()
@@ -31,6 +33,8 @@ const viewOptions = [
 ]
 
 const isEmpty = computed(() => !props.labels.length)
+const lastIndex = computed(() => props.labels.length - 1)
+const isPartial = (index) => props.partialLast && index === lastIndex.value
 
 const chartData = computed(() => ({
   labels: props.labels,
@@ -45,6 +49,8 @@ const chartData = computed(() => ({
     pointHoverBorderWidth: 2,
     pointHoverBorderColor: ink.value.ring,
     tension: 0.3,
+    cubicInterpolationMode: 'monotone', // no overshoot below the 0 baseline between points
+    segment: { borderDash: (ctx) => (isPartial(ctx.p1DataIndex) ? [4, 4] : undefined) },
     fill: false,
   })),
 }))
@@ -67,7 +73,9 @@ const chartOptions = computed(() => ({
       padding: 10,
       boxPadding: 4,
       usePointStyle: true,
-      callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${props.format(ctx.parsed.y)}` },
+      callbacks: {
+        label: (ctx) => ` ${ctx.dataset.label}: ${props.format(ctx.parsed.y)}${isPartial(ctx.dataIndex) ? ' (in progress)' : ''}`,
+      },
     },
   },
   scales: {
@@ -125,7 +133,7 @@ const chartOptions = computed(() => ({
         </thead>
         <tbody class="divide-y divide-line tabular-nums text-fg-2">
           <tr v-for="(label, i) in labels" :key="i">
-            <th scope="row" class="py-1.5 pr-4 font-normal text-muted">{{ label }}</th>
+            <th scope="row" class="py-1.5 pr-4 font-normal text-muted">{{ label }}<span v-if="isPartial(i)"> (in progress)</span></th>
             <td v-for="s in series" :key="s.key" class="py-1.5 pr-4 text-right">{{ format(s.data[i]) }}</td>
           </tr>
         </tbody>

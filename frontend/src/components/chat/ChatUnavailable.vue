@@ -17,7 +17,8 @@ const view = computed(() => {
   if (props.status === 403) {
     return { icon: 'pi pi-ban', title: 'Access restricted', text: "Your account isn't on this chatbot's allow list. Ask its owner to add your email." }
   }
-  if (props.status === 404) {
+  // 422 = malformed chatbot id in the URL: retrying cannot help, so it reads as "not found".
+  if (props.status === 404 || props.status === 422) {
     return { icon: 'pi pi-search', title: 'Chatbot not found', text: 'This chatbot does not exist or has been deactivated.' }
   }
   return { icon: 'pi pi-wifi', title: 'Chat is unavailable', text: props.message, retry: true }
