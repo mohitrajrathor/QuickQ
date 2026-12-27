@@ -1,8 +1,33 @@
 {
-  "measured_at": null,
-  "n_questions": null,
-  "judge_model": null,
-  "ragas_version": null,
-  "scoring_complete": false,
-  "modes": {}
+  "measured_at": "2026-12-27T18:29:13Z",
+  "n_questions": 10,
+  "judge_model": "qwen/qwen3.8-27b",
+  "ragas_version": "0.4.4",
+  "scoring_complete": true,
+  "metrics_scored": [
+    "faithfulness",
+    "context_recall"
+  ],
+  "modes": {
+    "standard": {
+      "faithfulness": 0.9861,
+      "answer_relevancy": null,
+      "context_precision": null,
+      "context_recall": 0.9375,
+      "p50_ms": 2243.1,
+      "p95_ms": 5626.8,
+      "refusal_accuracy_on_unanswerable": 1.0,
+      "n_scored": 8
+    },
+    "agentic": {
+      "faithfulness": 0.975,
+      "answer_relevancy": null,
+      "context_precision": null,
+      "context_recall": 0.9375,
+      "p50_ms": 3077.9,
+      "p95_ms": 3680.8,
+      "refusal_accuracy_on_unanswerable": 1.0,
+      "n_scored": 8
+    }
+  }
 }

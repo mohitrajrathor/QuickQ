@@ -1,5 +1,5 @@
 {
-  "measured_at": "2026-12-27T16:51:30Z",
+  "measured_at": "2026-12-27T18:03:39Z",
   "top_k": 5,
   "n_questions": 32,
   "configs": {
@@ -8,8 +8,8 @@
       "hit_at_k": 1.0,
       "doc_recall_at_k": 0.9844,
       "mrr": 0.876,
-      "p50_ms": 19.8,
-      "p95_ms": 30.6,
+      "p50_ms": 13.1,
+      "p95_ms": 15.8,
       "single_hop": {
         "n": 23,
         "hit_at_k": 1.0,
@@ -23,15 +23,15 @@
     },
     "hybrid": {
       "n": 32,
-      "hit_at_k": 1.0,
-      "doc_recall_at_k": 0.9688,
-      "mrr": 0.8656,
-      "p50_ms": 19.4,
-      "p95_ms": 23.6,
+      "hit_at_k": 0.9688,
+      "doc_recall_at_k": 0.9375,
+      "mrr": 0.8594,
+      "p50_ms": 18.0,
+      "p95_ms": 23.0,
       "single_hop": {
         "n": 23,
-        "hit_at_k": 1.0,
-        "doc_recall_at_k": 1.0
+        "hit_at_k": 0.9565,
+        "doc_recall_at_k": 0.9565
       },
       "multi_hop": {
         "n": 9,
@@ -42,14 +42,14 @@
     "hybrid_rerank": {
       "n": 32,
       "hit_at_k": 1.0,
-      "doc_recall_at_k": 0.9531,
-      "mrr": 0.8464,
-      "p50_ms": 416.3,
-      "p95_ms": 586.8,
+      "doc_recall_at_k": 0.9688,
+      "mrr": 0.8646,
+      "p50_ms": 334.4,
+      "p95_ms": 547.4,
       "single_hop": {
         "n": 23,
         "hit_at_k": 1.0,
-        "doc_recall_at_k": 0.9783
+        "doc_recall_at_k": 1.0
       },
       "multi_hop": {
         "n": 9,

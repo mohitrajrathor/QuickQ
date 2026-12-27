@@ -1,0 +1,8 @@
+2026-12-27T18:31:42.603689Z	quickq-api-00004-gmp	0;0;5;8;9;2;5;7;e;b;9;5	STARTUP HTTP probe succeeded after 9 attempts for container "quickq-api-1" on port 8000 path "/health".	
+2026-12-27T18:31:42.548506Z	quickq-api-00004-gmp	0;0;5;8;9;2;5;7;e;b;1;e	STARTUP HTTP probe succeeded after 9 attempts for container "quickq-api-1" on port 8000 path "/health".	
+2026-12-27T18:31:38.156459Z	quickq-api-00004-gmp	0;0;5;8;9;2;5;7;e;b;9;5		Application startup complete.
+2026-12-27T18:31:37.953983Z	quickq-api-00004-gmp	0;0;5;8;9;2;5;7;e;b;1;e		Application startup complete.
+2026-12-27T18:31:37.679665Z	quickq-api-00004-gmp	0;0;5;8;9;2;5;7;e;b;9;5		Waiting for application startup.
+2026-12-27T18:31:37.560613Z	quickq-api-00004-gmp	0;0;5;8;9;2;5;7;e;b;1;e		Waiting for application startup.
+2026-12-27T18:31:01.259895Z	quickq-api-00004-gmp	0;0;5;8;9;2;5;7;e;b;9;5	Starting new instance. Reason: AUTOSCALING - Instance started due to configured scaling factors (e.g. CPU utilization, request 
+2026-12-27T18:31:01.256082Z	quickq-api-00004-gmp	0;0;5;8;9;2;5;7;e;b;1;e	Starting new instance. Reason: AUTOSCALING - Instance started due to configured scaling factors (e.g. CPU utilization, request 

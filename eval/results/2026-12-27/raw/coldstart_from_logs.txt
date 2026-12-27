@@ -1,0 +1,4 @@
+Cloud Run cold start = 'Starting new instance' -> 'STARTUP HTTP probe succeeded' (from cloudrun_startup_logs.json)
+quickq-api-00002-mm5 21.1 s (DEPLOYMENT_ROLLOUT)
+quickq-api-00003-wrm 31.3 s (MIN_INSTANCE)
+quickq-api-00004-gmp 31.4 s (MIN_INSTANCE)

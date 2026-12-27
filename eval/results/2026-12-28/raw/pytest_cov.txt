@@ -1,0 +1,86 @@
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade c75426f889ed -> d4e1a2b3c5f6, Eval run metadata (mode, judge model, ragas version, errors) and per-row contexts
+INFO  [alembic.runtime.migration] Running upgrade d4e1a2b3c5f6 -> e7b2c9d4a1f0, Store uploaded file bytes in document_uploads instead of passing them through Celery
+........................................................................ [ 29%]
+............................................................s........... [ 58%]
+........................................................................ [ 88%]
+.............................                                            [100%]
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.13.11-final-0 _______________
+
+Name                                      Stmts   Miss  Cover
+-------------------------------------------------------------
+app/__init__.py                               0      0   100%
+app/api/__init__.py                           0      0   100%
+app/api/deps.py                              88     22    75%
+app/api/routes/admin.py                     112     39    65%
+app/api/routes/api_keys.py                   37     18    51%
+app/api/routes/auth.py                       77     25    68%
+app/api/routes/chat.py                       64      0   100%
+app/api/routes/chatbots.py                   60     25    58%
+app/api/routes/documents.py                 117     50    57%
+app/api/routes/eval.py                      110     50    55%
+app/core/__init__.py                          2      0   100%
+app/core/config.py                          107      1    99%
+app/core/database.py                         32      7    78%
+app/core/health.py                           58     19    67%
+app/core/logging_config.py                   35      0   100%
+app/core/metrics.py                          11      0   100%
+app/core/middleware.py                       92      4    96%
+app/core/rate_limit.py                      142     25    82%
+app/core/redis_client.py                     14      1    93%
+app/core/security.py                         44      0   100%
+app/core/token_denylist.py                   20      5    75%
+app/main.py                                  82     23    72%
+app/models/__init__.py                       11      0   100%
+app/models/api_key.py                        14      0   100%
+app/models/audit_log.py                      12      0   100%
+app/models/chatbot.py                        14      0   100%
+app/models/chunk.py                          17      0   100%
+app/models/document.py                       14      0   100%
+app/models/document_upload.py                 7      0   100%
+app/models/eval.py                           27      0   100%
+app/models/platform_setting.py                7      0   100%
+app/models/query_log.py                      22      0   100%
+app/models/user.py                           12      0   100%
+app/schemas/admin.py                        112      0   100%
+app/schemas/api_key.py                       15      0   100%
+app/schemas/auth.py                          33      0   100%
+app/schemas/chat.py                          64      3    95%
+app/schemas/chatbot.py                       30      0   100%
+app/schemas/document.py                      14      0   100%
+app/schemas/eval.py                          37      0   100%
+app/services/admin_kpis.py                   69     17    75%
+app/services/audit.py                         5      0   100%
+app/services/eval/eval_cache.py              40      7    82%
+app/services/eval/eval_config.py             21      0   100%
+app/services/eval/eval_engine.py            175     11    94%
+app/services/eval/eval_parser.py             33      5    85%
+app/services/eval/judge.py                   32      0   100%
+app/services/guardrails/__init__.py           0      0   100%
+app/services/guardrails/classifier.py        48     11    77%
+app/services/guardrails/guard.py             45      0   100%
+app/services/guardrails/injection.py         26      2    92%
+app/services/guardrails/prompt_guard.py      28      6    79%
+app/services/ingestion/chunker.py             7      0   100%
+app/services/ingestion/embedder.py           20      5    75%
+app/services/ingestion/extractor.py         157     31    80%
+app/services/ingestion/vector_store.py       59     11    81%
+app/services/platform_settings.py            97     27    72%
+app/services/rag/__init__.py                  0      0   100%
+app/services/rag/agent.py                   125      3    98%
+app/services/rag/citations.py                10      0   100%
+app/services/rag/llm_provider.py            183      9    95%
+app/services/rag/pipeline.py                208      7    97%
+app/services/rag/prompt_builder.py           32      0   100%
+app/services/rag/reranker.py                 36     27    25%
+app/services/rag/retriever.py                44      1    98%
+app/services/rag/telemetry.py                24      6    75%
+app/services/usage.py                        24      0   100%
+app/tasks/celery_app.py                      12      3    75%
+app/tasks/eval_task.py                      107     46    57%
+app/tasks/ingest_task.py                     69      6    91%
+-------------------------------------------------------------
+TOTAL                                      3502    558    84%
+244 passed, 1 skipped in 28.92s

@@ -1,0 +1,102 @@
+{
+  "results_path": "eval/results/20261227T182913Z",
+  "meta": {
+    "measured_at": "2026-12-27T18:29:13Z",
+    "n_questions": 10,
+    "question_types": {
+      "single_hop": 5,
+      "multi_hop": 3,
+      "unanswerable": 2
+    },
+    "api_host": "quickq-api-93498541526.asia-south1.run.app",
+    "chatbot_id": "9035ce51-73b6-49f1-a57c-dfc7aae632d2",
+    "testset": "quickq_testset.json",
+    "question_ids": [
+      "q01",
+      "q05",
+      "q10",
+      "q14",
+      "q19",
+      "q23",
+      "q26",
+      "q29",
+      "q33",
+      "q35"
+    ],
+    "scoring_complete": true,
+    "judge_model": "qwen/qwen3.8-27b",
+    "ragas_version": "0.4.4",
+    "metrics_scored": [
+      "faithfulness",
+      "context_recall"
+    ]
+  },
+  "variants": {
+    "standard": {
+      "n_questions": 10,
+      "n_ok": 10,
+      "n_errors": 0,
+      "n_scored": 8,
+      "p50_ms": 2243.1,
+      "p95_ms": 5626.8,
+      "server_p50_ms": 2071.2,
+      "server_p95_ms": 5393.5,
+      "refusal_accuracy_on_unanswerable": 1.0,
+      "false_refusal_rate_on_answerable": 0.125,
+      "fallback_rate": 0.0,
+      "rate_limited_retries": 0,
+      "avg_steps": 2.0,
+      "faithfulness": 0.9861,
+      "answer_relevancy": null,
+      "context_precision": null,
+      "context_recall": 0.9375,
+      "single_hop": {
+        "faithfulness": 1.0,
+        "answer_relevancy": null,
+        "context_precision": null,
+        "context_recall": 1.0,
+        "n": 5
+      },
+      "multi_hop": {
+        "faithfulness": 0.963,
+        "answer_relevancy": null,
+        "context_precision": null,
+        "context_recall": 0.8333,
+        "n": 3
+      }
+    },
+    "agentic": {
+      "n_questions": 10,
+      "n_ok": 10,
+      "n_errors": 0,
+      "n_scored": 8,
+      "p50_ms": 3077.9,
+      "p95_ms": 3680.8,
+      "server_p50_ms": 2868.2,
+      "server_p95_ms": 3466.7,
+      "refusal_accuracy_on_unanswerable": 1.0,
+      "false_refusal_rate_on_answerable": 0.125,
+      "fallback_rate": 0.0,
+      "rate_limited_retries": 0,
+      "avg_steps": 4.4,
+      "faithfulness": 0.975,
+      "answer_relevancy": null,
+      "context_precision": null,
+      "context_recall": 0.9375,
+      "single_hop": {
+        "faithfulness": 1.0,
+        "answer_relevancy": null,
+        "context_precision": null,
+        "context_recall": 1.0,
+        "n": 5
+      },
+      "multi_hop": {
+        "faithfulness": 0.9333,
+        "answer_relevancy": null,
+        "context_precision": null,
+        "context_recall": 0.8333,
+        "n": 3
+      }
+    }
+  }
+}

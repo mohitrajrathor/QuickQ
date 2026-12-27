@@ -1,0 +1,1513 @@
+{
+  "measured_at": "2026-12-27T18:03:39Z",
+  "top_k": 5,
+  "n_questions": 32,
+  "configs": {
+    "dense": {
+      "summary": {
+        "n": 32,
+        "hit_at_k": 1.0,
+        "doc_recall_at_k": 0.9844,
+        "mrr": 0.876,
+        "p50_ms": 13.1,
+        "p95_ms": 15.8,
+        "single_hop": {
+          "n": 23,
+          "hit_at_k": 1.0,
+          "doc_recall_at_k": 1.0
+        },
+        "multi_hop": {
+          "n": 9,
+          "hit_at_k": 1.0,
+          "doc_recall_at_k": 0.9444
+        }
+      },
+      "rows": [
+        {
+          "id": "q01",
+          "type": "single_hop",
+          "ms": 17.168888000014704,
+          "sources": [
+            "05_api_reference.md",
+            "04_documents_and_ingestion.md",
+            "01_product_overview.md",
+            "10_faq_and_troubleshooting.md",
+            "01_product_overview.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 0.5
+        },
+        {
+          "id": "q02",
+          "type": "single_hop",
+          "ms": 15.51692999964871,
+          "sources": [
+            "01_product_overview.md",
+            "04_documents_and_ingestion.md",
+            "01_product_overview.md",
+            "10_faq_and_troubleshooting.md",
+            "04_documents_and_ingestion.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q03",
+          "type": "single_hop",
+          "ms": 13.707776999581256,
+          "sources": [
+            "04_documents_and_ingestion.md",
+            "04_documents_and_ingestion.md",
+            "10_faq_and_troubleshooting.md",
+            "04_documents_and_ingestion.md",
+            "08_evaluation.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q04",
+          "type": "single_hop",
+          "ms": 12.642322000829154,
+          "sources": [
+            "04_documents_and_ingestion.md",
+            "02_getting_started.md",
+            "04_documents_and_ingestion.md",
+            "10_faq_and_troubleshooting.md",
+            "04_documents_and_ingestion.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q05",
+          "type": "single_hop",
+          "ms": 13.066539999272209,
+          "sources": [
+            "04_documents_and_ingestion.md",
+            "10_faq_and_troubleshooting.md",
+            "08_evaluation.md",
+            "02_getting_started.md",
+            "10_faq_and_troubleshooting.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q06",
+          "type": "single_hop",
+          "ms": 13.162580999050988,
+          "sources": [
+            "04_documents_and_ingestion.md",
+            "04_documents_and_ingestion.md",
+            "04_documents_and_ingestion.md",
+            "10_faq_and_troubleshooting.md",
+            "10_faq_and_troubleshooting.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q07",
+          "type": "single_hop",
+          "ms": 13.023548999626655,
+          "sources": [
+            "05_api_reference.md",
+            "08_evaluation.md",
+            "03_chatbot_configuration.md",
+            "01_product_overview.md",
+            "02_getting_started.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q08",
+          "type": "single_hop",
+          "ms": 13.447586999973282,
+          "sources": [
+            "05_api_reference.md",
+            "05_api_reference.md",
+            "02_getting_started.md",
+            "05_api_reference.md",
+            "05_api_reference.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q09",
+          "type": "single_hop",
+          "ms": 12.549357001262251,
+          "sources": [
+            "05_api_reference.md",
+            "05_api_reference.md",
+            "05_api_reference.md",
+            "05_api_reference.md",
+            "03_chatbot_configuration.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q10",
+          "type": "single_hop",
+          "ms": 12.079563000952476,
+          "sources": [
+            "07_guardrails_and_security.md",
+            "05_api_reference.md",
+            "04_documents_and_ingestion.md",
+            "04_documents_and_ingestion.md",
+            "03_chatbot_configuration.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 0.5
+        },
+        {
+          "id": "q11",
+          "type": "single_hop",
+          "ms": 12.478043001465267,
+          "sources": [
+            "05_api_reference.md",
+            "07_guardrails_and_security.md",
+            "05_api_reference.md",
+            "10_faq_and_troubleshooting.md",
+            "05_api_reference.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q12",
+          "type": "single_hop",
+          "ms": 12.258340000698809,
+          "sources": [
+            "01_product_overview.md",
+            "08_evaluation.md",
+            "08_evaluation.md",
+            "10_faq_and_troubleshooting.md",
+            "06_agentic_vs_standard_mode.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q13",
+          "type": "single_hop",
+          "ms": 12.718455000140239,
+          "sources": [
+            "06_agentic_vs_standard_mode.md",
+            "06_agentic_vs_standard_mode.md",
+            "06_agentic_vs_standard_mode.md",
+            "01_product_overview.md",
+            "09_admin_panel.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q14",
+          "type": "single_hop",
+          "ms": 12.99900300000445,
+          "sources": [
+            "06_agentic_vs_standard_mode.md",
+            "06_agentic_vs_standard_mode.md",
+            "01_product_overview.md",
+            "06_agentic_vs_standard_mode.md",
+            "09_admin_panel.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q15",
+          "type": "single_hop",
+          "ms": 12.906699999803095,
+          "sources": [
+            "07_guardrails_and_security.md",
+            "07_guardrails_and_security.md",
+            "01_product_overview.md",
+            "10_faq_and_troubleshooting.md",
+            "09_admin_panel.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q16",
+          "type": "single_hop",
+          "ms": 12.804566998966038,
+          "sources": [
+            "09_admin_panel.md",
+            "07_guardrails_and_security.md",
+            "09_admin_panel.md",
+            "01_product_overview.md",
+            "10_faq_and_troubleshooting.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 0.5
+        },
+        {
+          "id": "q17",
+          "type": "single_hop",
+          "ms": 12.698527998509235,
+          "sources": [
+            "09_admin_panel.md",
+            "09_admin_panel.md",
+            "02_getting_started.md",
+            "01_product_overview.md",
+            "01_product_overview.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q18",
+          "type": "single_hop",
+          "ms": 12.873166999270325,
+          "sources": [
+            "08_evaluation.md",
+            "02_getting_started.md",
+            "08_evaluation.md",
+            "05_api_reference.md",
+            "08_evaluation.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q19",
+          "type": "single_hop",
+          "ms": 12.714077000055113,
+          "sources": [
+            "08_evaluation.md",
+            "02_getting_started.md",
+            "08_evaluation.md",
+            "08_evaluation.md",
+            "09_admin_panel.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q20",
+          "type": "single_hop",
+          "ms": 13.25455400001374,
+          "sources": [
+            "09_admin_panel.md",
+            "06_agentic_vs_standard_mode.md",
+            "09_admin_panel.md",
+            "09_admin_panel.md",
+            "05_api_reference.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q21",
+          "type": "single_hop",
+          "ms": 13.074956001219107,
+          "sources": [
+            "04_documents_and_ingestion.md",
+            "02_getting_started.md",
+            "10_faq_and_troubleshooting.md",
+            "10_faq_and_troubleshooting.md",
+            "04_documents_and_ingestion.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 0.3333333333333333
+        },
+        {
+          "id": "q22",
+          "type": "single_hop",
+          "ms": 14.73183300004166,
+          "sources": [
+            "06_agentic_vs_standard_mode.md",
+            "06_agentic_vs_standard_mode.md",
+            "01_product_overview.md",
+            "06_agentic_vs_standard_mode.md",
+            "03_chatbot_configuration.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q23",
+          "type": "multi_hop",
+          "ms": 15.476923999813152,
+          "sources": [
+            "03_chatbot_configuration.md",
+            "10_faq_and_troubleshooting.md",
+            "02_getting_started.md",
+            "03_chatbot_configuration.md",
+            "05_api_reference.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q24",
+          "type": "single_hop",
+          "ms": 13.912602000345942,
+          "sources": [
+            "04_documents_and_ingestion.md",
+            "05_api_reference.md",
+            "04_documents_and_ingestion.md",
+            "03_chatbot_configuration.md",
+            "04_documents_and_ingestion.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q25",
+          "type": "multi_hop",
+          "ms": 13.028688999838778,
+          "sources": [
+            "05_api_reference.md",
+            "07_guardrails_and_security.md",
+            "02_getting_started.md",
+            "10_faq_and_troubleshooting.md",
+            "05_api_reference.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q26",
+          "type": "multi_hop",
+          "ms": 14.439663000302971,
+          "sources": [
+            "06_agentic_vs_standard_mode.md",
+            "10_faq_and_troubleshooting.md",
+            "08_evaluation.md",
+            "10_faq_and_troubleshooting.md",
+            "09_admin_panel.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q27",
+          "type": "multi_hop",
+          "ms": 14.145470000585192,
+          "sources": [
+            "04_documents_and_ingestion.md",
+            "09_admin_panel.md",
+            "08_evaluation.md",
+            "01_product_overview.md",
+            "08_evaluation.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q28",
+          "type": "multi_hop",
+          "ms": 13.849573000698001,
+          "sources": [
+            "06_agentic_vs_standard_mode.md",
+            "08_evaluation.md",
+            "09_admin_panel.md",
+            "08_evaluation.md",
+            "09_admin_panel.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 0.5
+        },
+        {
+          "id": "q29",
+          "type": "multi_hop",
+          "ms": 12.722352001219406,
+          "sources": [
+            "09_admin_panel.md",
+            "10_faq_and_troubleshooting.md",
+            "07_guardrails_and_security.md",
+            "07_guardrails_and_security.md",
+            "07_guardrails_and_security.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q30",
+          "type": "multi_hop",
+          "ms": 13.416478999715764,
+          "sources": [
+            "06_agentic_vs_standard_mode.md",
+            "01_product_overview.md",
+            "04_documents_and_ingestion.md",
+            "04_documents_and_ingestion.md",
+            "08_evaluation.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q31",
+          "type": "multi_hop",
+          "ms": 14.021958000739687,
+          "sources": [
+            "10_faq_and_troubleshooting.md",
+            "06_agentic_vs_standard_mode.md",
+            "08_evaluation.md",
+            "10_faq_and_troubleshooting.md",
+            "01_product_overview.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 0.5,
+          "rr": 0.2
+        },
+        {
+          "id": "q32",
+          "type": "multi_hop",
+          "ms": 16.242974999840953,
+          "sources": [
+            "02_getting_started.md",
+            "10_faq_and_troubleshooting.md",
+            "04_documents_and_ingestion.md",
+            "04_documents_and_ingestion.md",
+            "10_faq_and_troubleshooting.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 0.5
+        }
+      ]
+    },
+    "hybrid": {
+      "summary": {
+        "n": 32,
+        "hit_at_k": 0.9688,
+        "doc_recall_at_k": 0.9375,
+        "mrr": 0.8594,
+        "p50_ms": 18.0,
+        "p95_ms": 23.0,
+        "single_hop": {
+          "n": 23,
+          "hit_at_k": 0.9565,
+          "doc_recall_at_k": 0.9565
+        },
+        "multi_hop": {
+          "n": 9,
+          "hit_at_k": 1.0,
+          "doc_recall_at_k": 0.8889
+        }
+      },
+      "rows": [
+        {
+          "id": "q01",
+          "type": "single_hop",
+          "ms": 19.211800999983097,
+          "sources": [
+            "04_documents_and_ingestion.md",
+            "01_product_overview.md",
+            "01_product_overview.md",
+            "05_api_reference.md",
+            "01_product_overview.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q02",
+          "type": "single_hop",
+          "ms": 17.92037100130983,
+          "sources": [
+            "01_product_overview.md",
+            "04_documents_and_ingestion.md",
+            "01_product_overview.md",
+            "10_faq_and_troubleshooting.md",
+            "04_documents_and_ingestion.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q03",
+          "type": "single_hop",
+          "ms": 19.099740000456222,
+          "sources": [
+            "04_documents_and_ingestion.md",
+            "04_documents_and_ingestion.md",
+            "04_documents_and_ingestion.md",
+            "01_product_overview.md",
+            "10_faq_and_troubleshooting.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q04",
+          "type": "single_hop",
+          "ms": 19.088438000835595,
+          "sources": [
+            "04_documents_and_ingestion.md",
+            "04_documents_and_ingestion.md",
+            "10_faq_and_troubleshooting.md",
+            "02_getting_started.md",
+            "04_documents_and_ingestion.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q05",
+          "type": "single_hop",
+          "ms": 19.187203999535996,
+          "sources": [
+            "04_documents_and_ingestion.md",
+            "02_getting_started.md",
+            "01_product_overview.md",
+            "01_product_overview.md",
+            "08_evaluation.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q06",
+          "type": "single_hop",
+          "ms": 17.992566999964765,
+          "sources": [
+            "04_documents_and_ingestion.md",
+            "04_documents_and_ingestion.md",
+            "10_faq_and_troubleshooting.md",
+            "04_documents_and_ingestion.md",
+            "10_faq_and_troubleshooting.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q07",
+          "type": "single_hop",
+          "ms": 16.810211998745217,
+          "sources": [
+            "05_api_reference.md",
+            "08_evaluation.md",
+            "03_chatbot_configuration.md",
+            "02_getting_started.md",
+            "07_guardrails_and_security.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q08",
+          "type": "single_hop",
+          "ms": 17.47068499935267,
+          "sources": [
+            "02_getting_started.md",
+            "05_api_reference.md",
+            "05_api_reference.md",
+            "05_api_reference.md",
+            "10_faq_and_troubleshooting.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 0.5
+        },
+        {
+          "id": "q09",
+          "type": "single_hop",
+          "ms": 17.390723998687463,
+          "sources": [
+            "05_api_reference.md",
+            "05_api_reference.md",
+            "10_faq_and_troubleshooting.md",
+            "03_chatbot_configuration.md",
+            "05_api_reference.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q10",
+          "type": "single_hop",
+          "ms": 17.56665500033705,
+          "sources": [
+            "07_guardrails_and_security.md",
+            "03_chatbot_configuration.md",
+            "02_getting_started.md",
+            "04_documents_and_ingestion.md",
+            "10_faq_and_troubleshooting.md"
+          ],
+          "hit": 0.0,
+          "doc_recall": 0.0,
+          "rr": 0.0
+        },
+        {
+          "id": "q11",
+          "type": "single_hop",
+          "ms": 17.83293600055913,
+          "sources": [
+            "05_api_reference.md",
+            "07_guardrails_and_security.md",
+            "05_api_reference.md",
+            "05_api_reference.md",
+            "05_api_reference.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q12",
+          "type": "single_hop",
+          "ms": 17.31971099980001,
+          "sources": [
+            "01_product_overview.md",
+            "08_evaluation.md",
+            "06_agentic_vs_standard_mode.md",
+            "10_faq_and_troubleshooting.md",
+            "01_product_overview.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q13",
+          "type": "single_hop",
+          "ms": 16.865015000803396,
+          "sources": [
+            "06_agentic_vs_standard_mode.md",
+            "06_agentic_vs_standard_mode.md",
+            "09_admin_panel.md",
+            "01_product_overview.md",
+            "02_getting_started.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q14",
+          "type": "single_hop",
+          "ms": 19.4175169999653,
+          "sources": [
+            "06_agentic_vs_standard_mode.md",
+            "06_agentic_vs_standard_mode.md",
+            "01_product_overview.md",
+            "06_agentic_vs_standard_mode.md",
+            "06_agentic_vs_standard_mode.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q15",
+          "type": "single_hop",
+          "ms": 17.65093500034709,
+          "sources": [
+            "07_guardrails_and_security.md",
+            "01_product_overview.md",
+            "09_admin_panel.md",
+            "10_faq_and_troubleshooting.md",
+            "09_admin_panel.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q16",
+          "type": "single_hop",
+          "ms": 17.889594000735087,
+          "sources": [
+            "09_admin_panel.md",
+            "07_guardrails_and_security.md",
+            "09_admin_panel.md",
+            "07_guardrails_and_security.md",
+            "01_product_overview.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 0.5
+        },
+        {
+          "id": "q17",
+          "type": "single_hop",
+          "ms": 16.500821000590804,
+          "sources": [
+            "09_admin_panel.md",
+            "09_admin_panel.md",
+            "02_getting_started.md",
+            "01_product_overview.md",
+            "01_product_overview.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q18",
+          "type": "single_hop",
+          "ms": 16.951629000686808,
+          "sources": [
+            "08_evaluation.md",
+            "02_getting_started.md",
+            "08_evaluation.md",
+            "05_api_reference.md",
+            "08_evaluation.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q19",
+          "type": "single_hop",
+          "ms": 17.734021001160727,
+          "sources": [
+            "08_evaluation.md",
+            "02_getting_started.md",
+            "08_evaluation.md",
+            "01_product_overview.md",
+            "05_api_reference.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q20",
+          "type": "single_hop",
+          "ms": 18.02584899996873,
+          "sources": [
+            "09_admin_panel.md",
+            "06_agentic_vs_standard_mode.md",
+            "02_getting_started.md",
+            "03_chatbot_configuration.md",
+            "02_getting_started.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q21",
+          "type": "single_hop",
+          "ms": 17.413036001016735,
+          "sources": [
+            "04_documents_and_ingestion.md",
+            "02_getting_started.md",
+            "10_faq_and_troubleshooting.md",
+            "04_documents_and_ingestion.md",
+            "10_faq_and_troubleshooting.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 0.3333333333333333
+        },
+        {
+          "id": "q22",
+          "type": "single_hop",
+          "ms": 20.54756399957114,
+          "sources": [
+            "01_product_overview.md",
+            "06_agentic_vs_standard_mode.md",
+            "06_agentic_vs_standard_mode.md",
+            "06_agentic_vs_standard_mode.md",
+            "06_agentic_vs_standard_mode.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 0.5
+        },
+        {
+          "id": "q23",
+          "type": "multi_hop",
+          "ms": 22.918633001609123,
+          "sources": [
+            "02_getting_started.md",
+            "10_faq_and_troubleshooting.md",
+            "03_chatbot_configuration.md",
+            "05_api_reference.md",
+            "07_guardrails_and_security.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 0.3333333333333333
+        },
+        {
+          "id": "q24",
+          "type": "single_hop",
+          "ms": 18.957452000904595,
+          "sources": [
+            "04_documents_and_ingestion.md",
+            "03_chatbot_configuration.md",
+            "05_api_reference.md",
+            "04_documents_and_ingestion.md",
+            "02_getting_started.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q25",
+          "type": "multi_hop",
+          "ms": 20.0975269999617,
+          "sources": [
+            "05_api_reference.md",
+            "02_getting_started.md",
+            "10_faq_and_troubleshooting.md",
+            "07_guardrails_and_security.md",
+            "01_product_overview.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q26",
+          "type": "multi_hop",
+          "ms": 23.05057199919247,
+          "sources": [
+            "06_agentic_vs_standard_mode.md",
+            "09_admin_panel.md",
+            "08_evaluation.md",
+            "10_faq_and_troubleshooting.md",
+            "10_faq_and_troubleshooting.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q27",
+          "type": "multi_hop",
+          "ms": 24.645442001201445,
+          "sources": [
+            "08_evaluation.md",
+            "08_evaluation.md",
+            "01_product_overview.md",
+            "08_evaluation.md",
+            "01_product_overview.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 0.5,
+          "rr": 1.0
+        },
+        {
+          "id": "q28",
+          "type": "multi_hop",
+          "ms": 19.4107739989704,
+          "sources": [
+            "08_evaluation.md",
+            "08_evaluation.md",
+            "09_admin_panel.md",
+            "02_getting_started.md",
+            "08_evaluation.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q29",
+          "type": "multi_hop",
+          "ms": 17.42079099858529,
+          "sources": [
+            "09_admin_panel.md",
+            "07_guardrails_and_security.md",
+            "07_guardrails_and_security.md",
+            "10_faq_and_troubleshooting.md",
+            "07_guardrails_and_security.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q30",
+          "type": "multi_hop",
+          "ms": 17.857161999927484,
+          "sources": [
+            "06_agentic_vs_standard_mode.md",
+            "01_product_overview.md",
+            "04_documents_and_ingestion.md",
+            "04_documents_and_ingestion.md",
+            "09_admin_panel.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q31",
+          "type": "multi_hop",
+          "ms": 21.272697998938384,
+          "sources": [
+            "06_agentic_vs_standard_mode.md",
+            "08_evaluation.md",
+            "01_product_overview.md",
+            "10_faq_and_troubleshooting.md",
+            "02_getting_started.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 0.5,
+          "rr": 0.3333333333333333
+        },
+        {
+          "id": "q32",
+          "type": "multi_hop",
+          "ms": 21.016714999859687,
+          "sources": [
+            "10_faq_and_troubleshooting.md",
+            "02_getting_started.md",
+            "04_documents_and_ingestion.md",
+            "04_documents_and_ingestion.md",
+            "01_product_overview.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        }
+      ]
+    },
+    "hybrid_rerank": {
+      "summary": {
+        "n": 32,
+        "hit_at_k": 1.0,
+        "doc_recall_at_k": 0.9688,
+        "mrr": 0.8646,
+        "p50_ms": 334.4,
+        "p95_ms": 547.4,
+        "single_hop": {
+          "n": 23,
+          "hit_at_k": 1.0,
+          "doc_recall_at_k": 1.0
+        },
+        "multi_hop": {
+          "n": 9,
+          "hit_at_k": 1.0,
+          "doc_recall_at_k": 0.8889
+        }
+      },
+      "rows": [
+        {
+          "id": "q01",
+          "type": "single_hop",
+          "ms": 559.2670930000168,
+          "sources": [
+            "04_documents_and_ingestion.md",
+            "01_product_overview.md",
+            "05_api_reference.md",
+            "08_evaluation.md",
+            "03_chatbot_configuration.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q02",
+          "type": "single_hop",
+          "ms": 337.2186159995181,
+          "sources": [
+            "04_documents_and_ingestion.md",
+            "10_faq_and_troubleshooting.md",
+            "01_product_overview.md",
+            "08_evaluation.md",
+            "04_documents_and_ingestion.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q03",
+          "type": "single_hop",
+          "ms": 343.6439919987606,
+          "sources": [
+            "04_documents_and_ingestion.md",
+            "04_documents_and_ingestion.md",
+            "10_faq_and_troubleshooting.md",
+            "01_product_overview.md",
+            "08_evaluation.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q04",
+          "type": "single_hop",
+          "ms": 395.0810789992829,
+          "sources": [
+            "10_faq_and_troubleshooting.md",
+            "04_documents_and_ingestion.md",
+            "02_getting_started.md",
+            "04_documents_and_ingestion.md",
+            "04_documents_and_ingestion.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 0.5
+        },
+        {
+          "id": "q05",
+          "type": "single_hop",
+          "ms": 542.9865880014404,
+          "sources": [
+            "10_faq_and_troubleshooting.md",
+            "04_documents_and_ingestion.md",
+            "02_getting_started.md",
+            "10_faq_and_troubleshooting.md",
+            "01_product_overview.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 0.5
+        },
+        {
+          "id": "q06",
+          "type": "single_hop",
+          "ms": 552.8950309999345,
+          "sources": [
+            "04_documents_and_ingestion.md",
+            "04_documents_and_ingestion.md",
+            "10_faq_and_troubleshooting.md",
+            "04_documents_and_ingestion.md",
+            "02_getting_started.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q07",
+          "type": "single_hop",
+          "ms": 263.4405430017068,
+          "sources": [
+            "08_evaluation.md",
+            "05_api_reference.md",
+            "03_chatbot_configuration.md",
+            "07_guardrails_and_security.md",
+            "05_api_reference.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 0.5
+        },
+        {
+          "id": "q08",
+          "type": "single_hop",
+          "ms": 423.73220800072886,
+          "sources": [
+            "02_getting_started.md",
+            "10_faq_and_troubleshooting.md",
+            "05_api_reference.md",
+            "05_api_reference.md",
+            "05_api_reference.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 0.3333333333333333
+        },
+        {
+          "id": "q09",
+          "type": "single_hop",
+          "ms": 333.01474699874234,
+          "sources": [
+            "05_api_reference.md",
+            "05_api_reference.md",
+            "05_api_reference.md",
+            "05_api_reference.md",
+            "10_faq_and_troubleshooting.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q10",
+          "type": "single_hop",
+          "ms": 349.8406779999641,
+          "sources": [
+            "07_guardrails_and_security.md",
+            "05_api_reference.md",
+            "05_api_reference.md",
+            "04_documents_and_ingestion.md",
+            "03_chatbot_configuration.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 0.5
+        },
+        {
+          "id": "q11",
+          "type": "single_hop",
+          "ms": 353.95266900013667,
+          "sources": [
+            "07_guardrails_and_security.md",
+            "05_api_reference.md",
+            "05_api_reference.md",
+            "05_api_reference.md",
+            "05_api_reference.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 0.5
+        },
+        {
+          "id": "q12",
+          "type": "single_hop",
+          "ms": 340.2472180005134,
+          "sources": [
+            "01_product_overview.md",
+            "01_product_overview.md",
+            "08_evaluation.md",
+            "10_faq_and_troubleshooting.md",
+            "06_agentic_vs_standard_mode.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q13",
+          "type": "single_hop",
+          "ms": 369.1619390010601,
+          "sources": [
+            "06_agentic_vs_standard_mode.md",
+            "05_api_reference.md",
+            "02_getting_started.md",
+            "06_agentic_vs_standard_mode.md",
+            "06_agentic_vs_standard_mode.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q14",
+          "type": "single_hop",
+          "ms": 330.25997699951404,
+          "sources": [
+            "06_agentic_vs_standard_mode.md",
+            "01_product_overview.md",
+            "06_agentic_vs_standard_mode.md",
+            "09_admin_panel.md",
+            "06_agentic_vs_standard_mode.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q15",
+          "type": "single_hop",
+          "ms": 322.83007000114594,
+          "sources": [
+            "01_product_overview.md",
+            "10_faq_and_troubleshooting.md",
+            "07_guardrails_and_security.md",
+            "06_agentic_vs_standard_mode.md",
+            "09_admin_panel.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 0.3333333333333333
+        },
+        {
+          "id": "q16",
+          "type": "single_hop",
+          "ms": 311.0257759999513,
+          "sources": [
+            "07_guardrails_and_security.md",
+            "09_admin_panel.md",
+            "09_admin_panel.md",
+            "07_guardrails_and_security.md",
+            "01_product_overview.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q17",
+          "type": "single_hop",
+          "ms": 262.6260600009118,
+          "sources": [
+            "09_admin_panel.md",
+            "09_admin_panel.md",
+            "01_product_overview.md",
+            "02_getting_started.md",
+            "07_guardrails_and_security.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q18",
+          "type": "single_hop",
+          "ms": 287.2678020012245,
+          "sources": [
+            "08_evaluation.md",
+            "08_evaluation.md",
+            "02_getting_started.md",
+            "08_evaluation.md",
+            "05_api_reference.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q19",
+          "type": "single_hop",
+          "ms": 264.4239909986936,
+          "sources": [
+            "08_evaluation.md",
+            "08_evaluation.md",
+            "01_product_overview.md",
+            "05_api_reference.md",
+            "02_getting_started.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q20",
+          "type": "single_hop",
+          "ms": 276.9155879996106,
+          "sources": [
+            "09_admin_panel.md",
+            "06_agentic_vs_standard_mode.md",
+            "09_admin_panel.md",
+            "05_api_reference.md",
+            "02_getting_started.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q21",
+          "type": "single_hop",
+          "ms": 227.74646499965456,
+          "sources": [
+            "10_faq_and_troubleshooting.md",
+            "04_documents_and_ingestion.md",
+            "02_getting_started.md",
+            "10_faq_and_troubleshooting.md",
+            "03_chatbot_configuration.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q22",
+          "type": "single_hop",
+          "ms": 288.39067999979306,
+          "sources": [
+            "06_agentic_vs_standard_mode.md",
+            "01_product_overview.md",
+            "10_faq_and_troubleshooting.md",
+            "06_agentic_vs_standard_mode.md",
+            "06_agentic_vs_standard_mode.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q23",
+          "type": "multi_hop",
+          "ms": 485.12252399996214,
+          "sources": [
+            "10_faq_and_troubleshooting.md",
+            "03_chatbot_configuration.md",
+            "02_getting_started.md",
+            "06_agentic_vs_standard_mode.md",
+            "05_api_reference.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 0.5
+        },
+        {
+          "id": "q24",
+          "type": "single_hop",
+          "ms": 434.6890810011246,
+          "sources": [
+            "04_documents_and_ingestion.md",
+            "04_documents_and_ingestion.md",
+            "04_documents_and_ingestion.md",
+            "03_chatbot_configuration.md",
+            "04_documents_and_ingestion.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q25",
+          "type": "multi_hop",
+          "ms": 281.6292280003836,
+          "sources": [
+            "05_api_reference.md",
+            "02_getting_started.md",
+            "10_faq_and_troubleshooting.md",
+            "05_api_reference.md",
+            "07_guardrails_and_security.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q26",
+          "type": "multi_hop",
+          "ms": 327.5857739990897,
+          "sources": [
+            "06_agentic_vs_standard_mode.md",
+            "10_faq_and_troubleshooting.md",
+            "01_product_overview.md",
+            "05_api_reference.md",
+            "05_api_reference.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 0.5,
+          "rr": 1.0
+        },
+        {
+          "id": "q27",
+          "type": "multi_hop",
+          "ms": 315.8080159992096,
+          "sources": [
+            "08_evaluation.md",
+            "08_evaluation.md",
+            "07_guardrails_and_security.md",
+            "08_evaluation.md",
+            "08_evaluation.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 0.5,
+          "rr": 1.0
+        },
+        {
+          "id": "q28",
+          "type": "multi_hop",
+          "ms": 335.72554199963633,
+          "sources": [
+            "08_evaluation.md",
+            "08_evaluation.md",
+            "01_product_overview.md",
+            "09_admin_panel.md",
+            "08_evaluation.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q29",
+          "type": "multi_hop",
+          "ms": 275.31543799887004,
+          "sources": [
+            "07_guardrails_and_security.md",
+            "10_faq_and_troubleshooting.md",
+            "09_admin_panel.md",
+            "07_guardrails_and_security.md",
+            "07_guardrails_and_security.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q30",
+          "type": "multi_hop",
+          "ms": 287.3954379992938,
+          "sources": [
+            "06_agentic_vs_standard_mode.md",
+            "04_documents_and_ingestion.md",
+            "06_agentic_vs_standard_mode.md",
+            "01_product_overview.md",
+            "09_admin_panel.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q31",
+          "type": "multi_hop",
+          "ms": 353.1695010005933,
+          "sources": [
+            "01_product_overview.md",
+            "07_guardrails_and_security.md",
+            "02_getting_started.md",
+            "08_evaluation.md",
+            "06_agentic_vs_standard_mode.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        },
+        {
+          "id": "q32",
+          "type": "multi_hop",
+          "ms": 460.32582400039246,
+          "sources": [
+            "10_faq_and_troubleshooting.md",
+            "04_documents_and_ingestion.md",
+            "04_documents_and_ingestion.md",
+            "04_documents_and_ingestion.md",
+            "02_getting_started.md"
+          ],
+          "hit": 1.0,
+          "doc_recall": 1.0,
+          "rr": 1.0
+        }
+      ]
+    }
+  }
+}

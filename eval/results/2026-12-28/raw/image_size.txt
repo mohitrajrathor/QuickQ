@@ -1,0 +1,2 @@
+# quickq-api:latest (74d0330) linux/amd64 manifest sha256:82bc4620..., sum of compressed layer sizes, measured 2026-12-28 via docker buildx imagetools inspect --raw
+layers 10 compressed_bytes 1169028675 = 1.17 GB (1e9) / 1.09 GiB

@@ -1,0 +1,43 @@
+Test set: /home/mohit/workspace/QuickQ/eval/datasets/quickq_testset.json -> 10 questions {'single_hop': 5, 'multi_hop': 3, 'unanswerable': 2}
+Target: https://quickq-api-93498541526.asia-south1.run.app chatbot=9035ce51-73b6-49f1-a57c-dfc7aae632d2 endpoint=web
+Variants: ['standard', 'agentic']; chat pace 0.75/min (~27 min of chat calls)
+Scoring: skipped
+Variant standard (mode=standard) - 10 questions
+  [standard] 1/10 q01 7676.6 ms ok
+  [standard] 2/10 q05 2252.9 ms ok
+  [standard] 3/10 q10 2319.3 ms ok
+  [standard] 4/10 q14 2208.9 ms ok
+  [standard] 5/10 q19 2167.7 ms ok
+  [standard] 6/10 q23 3121.4 ms ok
+  [standard] 7/10 q26 3036.2 ms ok
+  [standard] 8/10 q29 2233.3 ms ok
+  [standard] 9/10 q33 1467.5 ms ok
+  [standard] 10/10 q35 1423.7 ms ok
+Variant agentic (mode=agentic) - 10 questions
+  [agentic] 1/10 q01 2751.4 ms ok
+  [agentic] 2/10 q05 2340.9 ms ok
+  [agentic] 3/10 q10 2325.6 ms ok
+  [agentic] 4/10 q14 3131.5 ms ok
+  [agentic] 5/10 q19 2266.1 ms ok
+  [agentic] 6/10 q23 3158.3 ms ok
+  [agentic] 7/10 q26 3135.5 ms ok
+  [agentic] 8/10 q29 3024.3 ms ok
+  [agentic] 9/10 q33 3178.5 ms ok
+  [agentic] 10/10 q35 4091.8 ms ok
+# QuickQ benchmark - 2026-12-27T18:29:13Z
+
+- Questions: 10 ({'single_hop': 5, 'multi_hop': 3, 'unanswerable': 2})
+- Judge: `None` via ragas None
+- Target: `quickq-api-93498541526.asia-south1.run.app`, chatbot `9035ce51-73b6-49f1-a57c-dfc7aae632d2`
+- Latency is client-side wall clock (includes network). RAGAS scores cover answerable questions only;
+  unanswerable questions are scored by refusal accuracy.
+
+| Variant | Faithfulness | Answer relevancy | Context precision | Context recall | Refusal acc. (unanswerable) | p50 ms | p95 ms | Errors |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| standard | - | - | - | - | 1.000 | 2,243 | 5,627 | 0 |
+| agentic | - | - | - | - | 1.000 | 3,078 | 3,681 | 0 |
+
+- **standard**: single-hop faithfulness - / recall - (n=0); multi-hop faithfulness - / recall - (n=0); fallback rate 0.000; avg agent steps 2
+- **agentic**: single-hop faithfulness - / recall - (n=0); multi-hop faithfulness - / recall - (n=0); fallback rate 0.000; avg agent steps 4
+
+Wrote /home/mohit/workspace/QuickQ/eval/results/20261227T182913Z
