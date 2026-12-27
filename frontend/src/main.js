@@ -3,6 +3,7 @@ import { createPinia } from 'pinia'
 import PrimeVue from 'primevue/config'
 import ToastService from 'primevue/toastservice'
 import ConfirmationService from 'primevue/confirmationservice'
+import Tooltip from 'primevue/tooltip'
 import { definePreset } from '@primeuix/themes'
 import Aura from '@primeuix/themes/aura'
 
@@ -12,55 +13,76 @@ import router from './router'
 import './style.css'
 import 'primeicons/primeicons.css'
 
-const app = createApp(App)
-const pinia = createPinia()
+const slate = {
+  0: '#ffffff',
+  50: '#f8fafc',
+  100: '#f1f5f9',
+  200: '#e2e8f0',
+  300: '#cbd5e1',
+  400: '#94a3b8',
+  500: '#64748b',
+  600: '#475569',
+  700: '#334155',
+  800: '#1e293b',
+  900: '#0f172a',
+  950: '#020617',
+}
 
-const AppPreset = definePreset(Aura, {
+const QuickQPreset = definePreset(Aura, {
   semantic: {
     primary: {
-      50: '#EEF2FF',
-      100: '#E0E7FF',
-      200: '#C7D2FE',
-      300: '#A5B4FC',
-      400: '#818CF8',
-      500: '#6366F1',
-      600: '#4F46E5',
-      700: '#4338CA',
-      800: '#3730A3',
-      900: '#312E81',
+      50: '#eef2ff',
+      100: '#e0e7ff',
+      200: '#c7d2fe',
+      300: '#a5b4fc',
+      400: '#818cf8',
+      500: '#6366f1',
+      600: '#4f46e5',
+      700: '#4338ca',
+      800: '#3730a3',
+      900: '#312e81',
+      950: '#1e1b4b',
+    },
+    formField: {
+      borderRadius: '6px',
     },
     colorScheme: {
       light: {
-        surface: {
-          0: '#FFFFFF',
-          50: '#F8FAFC',
-          100: '#F1F5F9',
-          200: '#E2E8F0',
-          300: '#CBD5E1',
-          400: '#94A3B8',
-          500: '#64748B',
-          600: '#475569',
-          700: '#334155',
-          800: '#1E293B',
-          900: '#0F172A',
-        }
-      }
-    }
-  }
+        surface: slate,
+        primary: {
+          color: '{primary.600}',
+          hoverColor: '{primary.700}',
+          activeColor: '{primary.800}',
+        },
+      },
+      dark: {
+        surface: { ...slate, 0: '#ffffff', 900: '#0b1222', 950: '#020617' },
+        primary: {
+          color: '{primary.400}',
+          contrastColor: '{surface.950}',
+          hoverColor: '{primary.300}',
+          activeColor: '{primary.200}',
+        },
+      },
+    },
+  },
 })
 
-app.use(pinia)
+const app = createApp(App)
+
+app.use(createPinia())
 app.use(router)
 app.use(PrimeVue, {
-  licenseKey: import.meta.env.VITE_PRIMEVUE_LICENSE_KEY || import.meta.env.PRIMEVUE_LICENSE_KEY || '',
   theme: {
-    preset: AppPreset,
+    preset: QuickQPreset,
     options: {
-      darkModeSelector: false,
-    }
-  }
+      darkModeSelector: '.dark',
+      cssLayer: { name: 'primevue', order: 'theme, base, primevue, components, utilities' },
+    },
+  },
 })
 app.use(ToastService)
 app.use(ConfirmationService)
+app.directive('tooltip', Tooltip)
 
 app.mount('#app')

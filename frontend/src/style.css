@@ -1,29 +1,180 @@
+/* Layer order: PrimeVue styles sit below Tailwind components/utilities so utility classes win. */
+@layer theme, base, primevue, components, utilities;
+
 @import "tailwindcss";
 
+/* Dark mode via class strategy (html.dark) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Semantic design tokens (slate neutrals + indigo accent).
+ * Use these utilities everywhere so light/dark stay consistent:
+ *   bg-app, bg-surface, bg-subtle, border-line, text-fg, text-fg-2, text-muted
+ */
+:root {
+  --qq-bg: #f8fafc;
+  --qq-surface: #ffffff;
+  --qq-subtle: #f1f5f9;
+  --qq-line: #e2e8f0;
+  --qq-line-strong: #cbd5e1;
+  --qq-fg: #0f172a;
+  --qq-fg-2: #334155;
+  --qq-muted: #64748b;
+  --qq-accent: #4f46e5;
+  --qq-accent-soft: #eef2ff;
+  --qq-accent-fg: #4338ca;
+  color-scheme: light;
+}
+
+.dark {
+  --qq-bg: #020617;
+  --qq-surface: #0b1222;
+  --qq-subtle: #151e31;
+  --qq-line: #1e293b;
+  --qq-line-strong: #334155;
+  --qq-fg: #f1f5f9;
+  --qq-fg-2: #cbd5e1;
+  --qq-muted: #94a3b8;
+  --qq-accent: #818cf8;
+  --qq-accent-soft: rgb(99 102 241 / 0.14);
+  --qq-accent-fg: #a5b4fc;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-app: var(--qq-bg);
+  --color-surface: var(--qq-surface);
+  --color-subtle: var(--qq-subtle);
+  --color-line: var(--qq-line);
+  --color-line-strong: var(--qq-line-strong);
+  --color-fg: var(--qq-fg);
+  --color-fg-2: var(--qq-fg-2);
+  --color-muted: var(--qq-muted);
+  --color-accent: var(--qq-accent);
+  --color-accent-soft: var(--qq-accent-soft);
+  --color-accent-fg: var(--qq-accent-fg);
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 @layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
-    font-family: 'Inter', sans-serif;
+    font-family: var(--font-sans);
     font-size: 14px;
-    color: #0F172A;
-    background-color: #F8FAFC;
+    color: var(--qq-fg);
+    background-color: var(--qq-bg);
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--qq-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgb(99 102 241 / 0.25);
   }
 }
 
-/* Custom scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+@layer components {
+  .qq-card {
+    @apply rounded-lg border border-line bg-surface;
+  }
+
+  .qq-kbd {
+    @apply inline-flex h-5 min-w-5 items-center justify-center rounded border border-line bg-subtle px-1 font-mono text-[11px] font-medium text-muted;
+  }
+
+  .qq-link {
+    @apply font-medium text-accent-fg underline-offset-4 hover:underline;
+  }
+
+  .qq-label {
+    @apply mb-1.5 block text-sm font-medium text-fg;
+  }
+
+  .qq-hint {
+    @apply mt-1.5 text-xs text-muted;
+  }
+
+  .qq-error {
+    @apply mt-1.5 text-xs font-medium text-red-600 dark:text-red-400;
+  }
+
+  .qq-skip-link {
+    @apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-fg focus:ring-2 focus:ring-indigo-500;
+  }
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
+/* Markdown answer rendering (chat) */
+.qq-prose {
+  @apply text-sm leading-relaxed text-fg-2;
+  overflow-wrap: anywhere;
+}
+.qq-prose > :first-child { margin-top: 0; }
+.qq-prose > :last-child { margin-bottom: 0; }
+.qq-prose p { margin: 0.5rem 0; }
+.qq-prose ul { list-style: disc; padding-left: 1.25rem; margin: 0.5rem 0; }
+.qq-prose ol { list-style: decimal; padding-left: 1.25rem; margin: 0.5rem 0; }
+.qq-prose li { margin: 0.2rem 0; }
+.qq-prose h1, .qq-prose h2, .qq-prose h3, .qq-prose h4 { @apply font-semibold text-fg; margin: 0.75rem 0 0.25rem; }
+.qq-prose h1 { font-size: 1.05rem; }
+.qq-prose h2 { font-size: 1rem; }
+.qq-prose h3, .qq-prose h4 { font-size: 0.9rem; }
+.qq-prose a { @apply text-accent-fg underline underline-offset-2; }
+.qq-prose strong { @apply font-semibold text-fg; }
+.qq-prose code { @apply rounded bg-subtle px-1 py-0.5 font-mono text-[12.5px] text-fg; }
+.qq-prose pre { @apply my-2 overflow-x-auto rounded-md border border-line bg-subtle p-3; }
+.qq-prose pre code { @apply bg-transparent p-0; }
+.qq-prose blockquote { @apply my-2 border-l-2 border-line-strong pl-3 text-muted; }
+.qq-prose table { @apply my-2 w-full border-collapse text-xs; }
+.qq-prose th, .qq-prose td { @apply border border-line px-2 py-1 text-left; }
+.qq-prose hr { @apply my-3 border-line; }
+
+.qq-cite {
+  @apply mx-0.5 inline-flex h-[18px] min-w-[18px] -translate-y-px cursor-pointer items-center justify-center rounded bg-accent-soft px-1 align-middle font-mono text-[10.5px] font-semibold text-accent-fg transition-colors hover:bg-indigo-500 hover:text-white;
 }
 
-::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
-  border-radius: 9999px;
+.qq-caret::after {
+  content: '';
+  display: inline-block;
+  width: 0.45em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: currentColor;
+  opacity: 0.6;
+  animation: qq-blink 1s steps(2, start) infinite;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+@keyframes qq-blink {
+  to { visibility: hidden; }
+}
+
+/* Landing grid backdrop */
+.qq-grid-bg {
+  background-image:
+    linear-gradient(to right, var(--qq-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--qq-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 40%, transparent 100%);
+}
+
+/* Scrollbars */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--qq-line-strong); border-radius: 9999px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--qq-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
