@@ -1,0 +1,37 @@
+"""Settings for the RAGAS judge. Read from env vars prefixed with EVAL_ (e.g. EVAL_JUDGE_MODEL).
+
+Kept separate from app.core.config so the eval stack can be tuned without touching the API config.
+The defaults are sized for the Groq free tier (~30 requests per minute per model).
+"""
+from functools import lru_cache
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class EvalSettings(BaseSettings):
+    JUDGE_MODEL: str = Field(default="qwen/qwen3.8-27b")
+    JUDGE_TEMPERATURE: float = Field(default=0.0)
+    JUDGE_MAX_TOKENS: int = Field(default=2048)
+    JUDGE_TIMEOUT_SECONDS: float = Field(default=60.0)
+    RPM: int = Field(default=25, ge=1)  # judge requests per minute (client-side throttle)
+    MAX_WORKERS: int = Field(default=2, ge=1)  # samples scored concurrently
+    MAX_RETRIES: int = Field(default=5, ge=0)  # retries per metric on 429 / transient errors
+    MAX_RETRY_WAIT_SECONDS: float = Field(default=90.0)  # longer Retry-After = quota exhausted, stop the run
+    BACKOFF_BASE_SECONDS: float = Field(default=4.0)
+    ANSWER_RELEVANCY_STRICTNESS: int = Field(default=1, ge=1, le=5)  # generated questions per answer
+    CACHE_DIR: str = Field(default=".eval_cache")
+    MAX_QUESTIONS: int = Field(default=100, ge=1)  # per eval run uploaded through the API
+
+    model_config = SettingsConfigDict(
+        env_prefix="EVAL_",
+        env_file=[".env", "../.env"],
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+
+@lru_cache
+def get_eval_settings() -> EvalSettings:
+    return EvalSettings()
