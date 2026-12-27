@@ -85,6 +85,10 @@ jobs:
           else
             echo "::warning::quickq-groq-api-key has no version - API will run with LLM unconfigured"
           fi
+          # /metrics is served in production only with a token (404 otherwise).
+          if [ -n "$(gcloud secrets versions list quickq-metrics-token --project "$PROJECT_ID" --filter=state=ENABLED --limit 1 --format='value(name)' 2>/dev/null)" ]; then
+            SECRETS="${SECRETS},METRICS_TOKEN=quickq-metrics-token:latest"
+          fi
           echo "SECRETS=${SECRETS}" >> "$GITHUB_ENV"
 
       - name: Runtime env file
@@ -92,8 +96,6 @@ jobs:
           FRONTEND_URL: ${{ vars.FRONTEND_URL }}
           CORS_ORIGINS: ${{ vars.CORS_ORIGINS }}
           CORS_ORIGIN_REGEX: ${{ vars.CORS_ORIGIN_REGEX }}
-          # secret (masked in public logs); comma list of emails promoted to admin
-          ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
         run: |
           python3 - <<'PY'
           import json, os
@@ -105,8 +107,13 @@ jobs:
               "APP_VERSION": os.environ["SHA"][:7],
               "FRONTEND_URL": os.environ.get("FRONTEND_URL") or "http://localhost:5173",
               "BACKEND_CORS_ORIGINS": os.environ.get("CORS_ORIGINS") or os.environ.get("FRONTEND_URL") or "http://localhost:5173",
-              "ADMIN_EMAILS": os.environ.get("ADMIN_EMAILS", ""),
               "TRUSTED_PROXY_HOPS": "1",
+              # Connection budget: db-f1-micro allows 25 connections (some reserved for superusers).
+              # 3 instances x (3 + 2) = 15, leaving room for the Celery worker and the migrate job.
+              "DB_POOL_SIZE": "3",
+              "DB_MAX_OVERFLOW": "2",
+              # CPU is throttled after the response, so never run ingestion/evals in-process here.
+              "TASKS_INPROCESS_FALLBACK": "false",
           }
           if os.environ.get("CORS_ORIGIN_REGEX"):
               env["CORS_ORIGIN_REGEX"] = os.environ["CORS_ORIGIN_REGEX"]
@@ -156,6 +163,7 @@ jobs:
     needs: backend
     if: ${{ !inputs.skip_worker }}
     runs-on: ubuntu-latest
+    environment: production
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -183,6 +191,7 @@ jobs:
     name: Frontend - Vercel production
     needs: backend
     runs-on: ubuntu-latest
+    environment: production
     timeout-minutes: 15
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
