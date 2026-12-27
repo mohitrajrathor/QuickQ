@@ -75,8 +75,33 @@ CORS_ORIGIN_REGEX (Vercel preview URLs), VERCEL_ORG_ID, VERCEL_PROJECT_ID, VERCE
   The Vercel GitHub App can't see this repo (`vercel git connect` returned `repo_not_found`), so production
   frontend deploys run from `deploy.yml` instead. Alternative: install the Vercel GitHub App for
   `mohitrajrathor/QuickQ`, run `vercel git connect`, then `gh variable set VERCEL_DEPLOY_VIA_ACTIONS --body false`.
-* `ADMIN_EMAILS` (optional): `gh secret set ADMIN_EMAILS`. It's a comma list of emails promoted to admin. It's stored as a
-  secret so emails stay masked in public Actions logs.
+
+**Admin bootstrap.** Sign-up never grants admin (email ownership is not verified), and `ADMIN_EMAILS` is no
+longer read. After the owner has registered and can sign in, promote the account out of band:
+
+```bash
+gcloud run jobs execute quickq-migrate --project quickq-519015 --region asia-south1 --wait \
+  --command python --args=-m,scripts.promote_admin,<owner-email>
+```
+
+(or `uv run python -m scripts.promote_admin <email>` from `backend/` through the Cloud SQL proxy). The
+`ADMIN_EMAILS` GitHub secret can be deleted.
+
+**Metrics token (optional).** In production `/metrics` returns 404 unless `METRICS_TOKEN` is set. To scrape it,
+create the secret and let the deployer see its metadata:
+
+```bash
+openssl rand -hex 24 | gcloud secrets create quickq-metrics-token --data-file=- --project quickq-519015
+gcloud secrets add-iam-policy-binding quickq-metrics-token --project quickq-519015 \
+  --member serviceAccount:<runtime-sa> --role roles/secretmanager.secretAccessor
+gcloud secrets add-iam-policy-binding quickq-metrics-token --project quickq-519015 \
+  --member serviceAccount:<deployer-sa> --role roles/secretmanager.viewer
+```
+
+**WIF scope.** `create_wif` in `setup.sh` restricts the provider to `refs/heads/main` jobs that run in the
+`production` environment (every deploy job declares it). Re-run `infra/setup.sh` (or just its `create_wif`
+step) to apply the tighter condition to the existing provider, and add protection rules to the
+`production` environment in the GitHub repo settings.
 
 ## CI/CD
 

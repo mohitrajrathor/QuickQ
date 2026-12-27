@@ -223,13 +223,21 @@ create_wif() {
     gcloud iam workload-identity-pools create "$WIF_POOL" --location global \
       --display-name "GitHub Actions" "${G[@]}"
   fi
+  # Only workflows on main running in the protected `production` environment may impersonate
+  # the deployer SA (a pushed feature branch with id-token: write must not get prod credentials).
+  local mapping condition
+  mapping="google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref,attribute.environment=assertion.environment,attribute.actor=assertion.actor"
+  condition="assertion.repository=='${GITHUB_REPO}' && assertion.ref=='refs/heads/main' && assertion.environment=='production'"
   if ! exists gcloud iam workload-identity-pools providers describe "$WIF_PROVIDER" \
       --workload-identity-pool "$WIF_POOL" --location global "${G[@]}"; then
     gcloud iam workload-identity-pools providers create-oidc "$WIF_PROVIDER" \
       --workload-identity-pool "$WIF_POOL" --location global \
       --issuer-uri "https://token.actions.githubusercontent.com" \
-      --attribute-mapping "google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref,attribute.actor=assertion.actor" \
-      --attribute-condition "assertion.repository=='${GITHUB_REPO}'" "${G[@]}"
+      --attribute-mapping "$mapping" --attribute-condition "$condition" "${G[@]}"
+  else
+    gcloud iam workload-identity-pools providers update-oidc "$WIF_PROVIDER" \
+      --workload-identity-pool "$WIF_POOL" --location global \
+      --attribute-mapping "$mapping" --attribute-condition "$condition" "${G[@]}" >/dev/null
   fi
   local num
   num="$(gcloud projects describe "$PROJECT_ID" --format 'value(projectNumber)')"
