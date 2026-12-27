@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -11,9 +12,10 @@ class APIKeyResponse(BaseModel):
     id: uuid.UUID
     chatbot_id: uuid.UUID
     key_name: str
+    key_prefix: str | None = None
     is_active: bool
     created_at: datetime
     last_used_at: datetime | None = None
-    plaintext_key: str | None = None
+    plaintext_key: str | None = None  # only populated once, in the create response
 
     model_config = ConfigDict(from_attributes=True)

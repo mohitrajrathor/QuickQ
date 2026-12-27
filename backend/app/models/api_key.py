@@ -1,7 +1,7 @@
 import uuid
-from datetime import datetime, timezone
-from typing import Optional
-from sqlmodel import SQLModel, Field, Column, DateTime
+from datetime import UTC, datetime
+
+from sqlmodel import Column, DateTime, Field, SQLModel
 
 
 class APIKey(SQLModel, table=True):
@@ -12,12 +12,13 @@ class APIKey(SQLModel, table=True):
     user_id: uuid.UUID = Field(foreign_key="users.id", index=True, nullable=False)
     key_name: str = Field(nullable=False)
     key_hash: str = Field(index=True, nullable=False)
+    key_prefix: str | None = Field(default=None)  # first chars of the plaintext key, for display
     is_active: bool = Field(default=True, nullable=False)
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(DateTime(timezone=True), nullable=False)
     )
-    last_used_at: Optional[datetime] = Field(
+    last_used_at: datetime | None = Field(
         default=None,
         sa_column=Column(DateTime(timezone=True), nullable=True)
     )

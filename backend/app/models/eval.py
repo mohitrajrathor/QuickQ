@@ -1,7 +1,7 @@
 import uuid
-from datetime import datetime, timezone
-from typing import Optional
-from sqlmodel import SQLModel, Field, Column, DateTime
+from datetime import UTC, datetime
+
+from sqlmodel import JSON, Column, DateTime, Field, SQLModel
 
 
 class EvalRun(SQLModel, table=True):
@@ -10,11 +10,15 @@ class EvalRun(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True, index=True)
     chatbot_id: uuid.UUID = Field(foreign_key="chatbots.id", index=True, nullable=False)
     status: str = Field(default="pending", nullable=False)  # 'pending' | 'running' | 'complete' | 'failed'
+    mode: str = Field(default="standard", nullable=False)  # 'standard' | 'agentic'
+    judge_model: str | None = Field(default=None)
+    ragas_version: str | None = Field(default=None)
+    error_message: str | None = Field(default=None)
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(DateTime(timezone=True), nullable=False)
     )
-    completed_at: Optional[datetime] = Field(
+    completed_at: datetime | None = Field(
         default=None,
         sa_column=Column(DateTime(timezone=True), nullable=True)
     )
@@ -27,8 +31,10 @@ class EvalResult(SQLModel, table=True):
     eval_run_id: uuid.UUID = Field(foreign_key="eval_runs.id", index=True, nullable=False)
     question: str = Field(nullable=False)
     ground_truth: str = Field(nullable=False)
-    generated_answer: Optional[str] = Field(default=None)
-    faithfulness: Optional[float] = Field(default=None)
-    answer_relevancy: Optional[float] = Field(default=None)
-    context_recall: Optional[float] = Field(default=None)
-    context_precision: Optional[float] = Field(default=None)
+    generated_answer: str | None = Field(default=None)
+    faithfulness: float | None = Field(default=None)
+    answer_relevancy: float | None = Field(default=None)
+    context_recall: float | None = Field(default=None)
+    context_precision: float | None = Field(default=None)
+    retrieved_contexts: list[str] | None = Field(default=None, sa_column=Column(JSON, nullable=True))
+    error: str | None = Field(default=None)
