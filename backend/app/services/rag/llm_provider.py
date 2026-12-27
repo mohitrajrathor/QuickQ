@@ -160,6 +160,9 @@ class GroqClient:
             self.breaker.record_failure(model)
 
     async def _create(self, model: str, messages: list[dict], **kwargs):
+        if model.startswith("openai/gpt-oss") and settings.LLM_REASONING_EFFORT:
+            # Reasoning tokens count toward max_tokens; keep them small so answers aren't truncated.
+            kwargs.setdefault("reasoning_effort", settings.LLM_REASONING_EFFORT)
         return await asyncio.wait_for(
             self.client.chat.completions.create(model=model, messages=messages, **kwargs),
             timeout=settings.LLM_TIMEOUT_SECONDS + 5,
