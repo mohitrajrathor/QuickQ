@@ -3,7 +3,7 @@
 #   prod: static build served by nginx on :8080 (Vercel is the primary host;
 #         this target exists for self-hosting and the CI build check)
 
-FROM node:22-alpine AS base
+FROM node:26-alpine AS base
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
