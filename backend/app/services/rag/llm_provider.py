@@ -1,66 +1,264 @@
-from abc import ABC, abstractmethod
+"""Groq LLM client with primary/fallback models, retries and a circuit breaker."""
+import asyncio
+import logging
+import random
+import time
+from collections.abc import AsyncIterator
+from dataclasses import dataclass, field
+
+import groq
 from groq import AsyncGroq
-from openai import AsyncOpenAI
+
 from app.core.config import settings
 
+logger = logging.getLogger(__name__)
 
-class BaseLLMProvider(ABC):
-    @abstractmethod
-    async def complete(self, prompt: str, system_instruction: str = "") -> str:
-        """Generate LLM completion from system instruction and user prompt."""
-        pass
+# Errors worth retrying / falling back on. APITimeoutError subclasses APIConnectionError.
+_TRANSIENT_ERRORS = (
+    groq.RateLimitError,
+    groq.InternalServerError,
+    groq.APIConnectionError,
+    asyncio.TimeoutError,
+)
 
 
-class GroqProvider(BaseLLMProvider):
-    def __init__(self):
-        self.api_key = settings.GROQ_API_KEY
-        self.model = settings.LLM_MODEL
-        self.client = AsyncGroq(api_key=self.api_key)
+class LLMError(Exception):
+    """Raised when no model could produce a completion."""
 
-    async def complete(self, prompt: str, system_instruction: str = "") -> str:
-        messages = []
-        if system_instruction:
-            messages.append({"role": "system", "content": system_instruction})
-        messages.append({"role": "user", "content": prompt})
 
-        response = await self.client.chat.completions.create(
-            messages=messages,
-            model=self.model,
-            temperature=0.2,
+class LLMUnconfiguredError(LLMError):
+    """Raised when GROQ_API_KEY is missing."""
+
+
+# Everything a caller of GroqClient should catch.
+LLM_EXCEPTIONS = (LLMError, groq.APIError)
+
+
+@dataclass
+class LLMConfig:
+    primary_model: str
+    fallback_model: str
+    fallback_enabled: bool = True
+
+
+@dataclass
+class LLMResult:
+    content: str = ""
+    tool_calls: list[dict] = field(default_factory=list)
+    model: str | None = None
+    fallback_used: bool = False
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+
+
+def default_llm_config() -> LLMConfig:
+    return LLMConfig(
+        primary_model=settings.GROQ_PRIMARY_MODEL,
+        fallback_model=settings.GROQ_FALLBACK_MODEL,
+        fallback_enabled=True,
+    )
+
+
+def is_llm_configured() -> bool:
+    return bool(settings.GROQ_API_KEY)
+
+
+class CircuitBreaker:
+    """Opens after N consecutive failures of a model; stays open for a cooldown."""
+
+    def __init__(self, failure_threshold: int, cooldown_seconds: float):
+        self.failure_threshold = failure_threshold
+        self.cooldown_seconds = cooldown_seconds
+        self._failures: dict[str, int] = {}
+        self._opened_at: dict[str, float] = {}
+
+    def is_open(self, model: str) -> bool:
+        opened_at = self._opened_at.get(model)
+        if opened_at is None:
+            return False
+        if time.monotonic() - opened_at >= self.cooldown_seconds:
+            # Half-open: let the next request probe the primary model again.
+            self._opened_at.pop(model, None)
+            self._failures[model] = self.failure_threshold - 1
+            return False
+        return True
+
+    def record_success(self, model: str) -> None:
+        self._failures.pop(model, None)
+        self._opened_at.pop(model, None)
+
+    def record_failure(self, model: str) -> None:
+        count = self._failures.get(model, 0) + 1
+        self._failures[model] = count
+        if count >= self.failure_threshold and model not in self._opened_at:
+            self._opened_at[model] = time.monotonic()
+            logger.warning("LLM circuit opened for model %s after %d failures", model, count)
+
+
+def _backoff_seconds(attempt: int) -> float:
+    base = settings.LLM_BACKOFF_BASE_SECONDS * (2 ** attempt)
+    return base + random.uniform(0, base)
+
+
+def _parse_tool_calls(message) -> list[dict]:
+    calls = []
+    for call in getattr(message, "tool_calls", None) or []:
+        calls.append({
+            "id": call.id,
+            "name": call.function.name,
+            "arguments": call.function.arguments or "{}",
+        })
+    return calls
+
+
+def _read_usage(obj) -> tuple[int, int]:
+    usage = getattr(obj, "usage", None)
+    if usage is None:
+        x_groq = getattr(obj, "x_groq", None)
+        usage = getattr(x_groq, "usage", None) if x_groq is not None else None
+    if usage is None:
+        return 0, 0
+    return int(getattr(usage, "prompt_tokens", 0) or 0), int(getattr(usage, "completion_tokens", 0) or 0)
+
+
+class GroqClient:
+    def __init__(self, client: AsyncGroq | None = None, breaker: CircuitBreaker | None = None):
+        self._client = client
+        self.breaker = breaker or CircuitBreaker(
+            settings.LLM_CIRCUIT_FAILURE_THRESHOLD, settings.LLM_CIRCUIT_COOLDOWN_SECONDS
         )
-        return response.choices[0].message.content or ""
 
+    @property
+    def client(self) -> AsyncGroq:
+        if self._client is None:
+            if not settings.GROQ_API_KEY:
+                raise LLMUnconfiguredError("GROQ_API_KEY is not configured")
+            # SDK retries disabled: retry/fallback policy lives in this class.
+            self._client = AsyncGroq(
+                api_key=settings.GROQ_API_KEY,
+                timeout=settings.LLM_TIMEOUT_SECONDS,
+                max_retries=0,
+            )
+        return self._client
 
-class NIMProvider(BaseLLMProvider):
-    def __init__(self):
-        self.base_url = settings.NIM_BASE_URL
-        self.api_key = settings.NIM_API_KEY
-        self.model = settings.LLM_MODEL
-        self.client = AsyncOpenAI(base_url=self.base_url, api_key=self.api_key or "dummy")
+    def _model_plan(self, config: LLMConfig) -> list[tuple[str, bool]]:
+        """Ordered (model, is_fallback) attempts honoring the circuit breaker."""
+        has_fallback = config.fallback_enabled and config.fallback_model and config.fallback_model != config.primary_model
+        if has_fallback and self.breaker.is_open(config.primary_model):
+            return [(config.fallback_model, True)]
+        plan = [(config.primary_model, False)]
+        if has_fallback:
+            plan.append((config.fallback_model, True))
+        return plan
 
-    async def complete(self, prompt: str, system_instruction: str = "") -> str:
-        messages = []
-        if system_instruction:
-            messages.append({"role": "system", "content": system_instruction})
-        messages.append({"role": "user", "content": prompt})
-
-        response = await self.client.chat.completions.create(
-            messages=messages,
-            model=self.model,
-            temperature=0.2,
-        )
-        return response.choices[0].message.content or ""
-
-
-_llm_provider_instance: BaseLLMProvider | None = None
-
-
-def get_llm_provider() -> BaseLLMProvider:
-    global _llm_provider_instance
-    if _llm_provider_instance is None:
-        provider_type = settings.LLM_PROVIDER.lower()
-        if provider_type == "nim":
-            _llm_provider_instance = NIMProvider()
+    def _record(self, model: str, config: LLMConfig, success: bool) -> None:
+        if model != config.primary_model:
+            return
+        if success:
+            self.breaker.record_success(model)
         else:
-            _llm_provider_instance = GroqProvider()
-    return _llm_provider_instance
+            self.breaker.record_failure(model)
+
+    async def _create(self, model: str, messages: list[dict], **kwargs):
+        return await asyncio.wait_for(
+            self.client.chat.completions.create(model=model, messages=messages, **kwargs),
+            timeout=settings.LLM_TIMEOUT_SECONDS + 5,
+        )
+
+    async def _create_with_retries(self, model: str, messages: list[dict], **kwargs):
+        last_error: Exception | None = None
+        for attempt in range(settings.LLM_MAX_RETRIES + 1):
+            try:
+                return await self._create(model, messages, **kwargs)
+            except groq.RateLimitError:
+                # Groq limits are per model: switching to the fallback beats waiting.
+                raise
+            except _TRANSIENT_ERRORS as exc:
+                last_error = exc
+                logger.warning("LLM call failed (model=%s attempt=%d): %s", model, attempt + 1, type(exc).__name__)
+                if attempt < settings.LLM_MAX_RETRIES:
+                    await asyncio.sleep(_backoff_seconds(attempt))
+        raise last_error  # type: ignore[misc]
+
+    async def complete(
+        self,
+        messages: list[dict],
+        config: LLMConfig | None = None,
+        **kwargs,
+    ) -> LLMResult:
+        """Non-streaming completion. kwargs pass through (tools, tool_choice, response_format...)."""
+        config = config or default_llm_config()
+        kwargs.setdefault("temperature", settings.LLM_TEMPERATURE)
+        kwargs.setdefault("max_tokens", settings.LLM_MAX_TOKENS)
+        last_error: Exception | None = None
+        for model, is_fallback in self._model_plan(config):
+            try:
+                response = await self._create_with_retries(model, messages, **kwargs)
+            except _TRANSIENT_ERRORS as exc:
+                self._record(model, config, success=False)
+                last_error = exc
+                continue
+            self._record(model, config, success=True)
+            message = response.choices[0].message
+            prompt_tokens, completion_tokens = _read_usage(response)
+            return LLMResult(
+                content=message.content or "",
+                tool_calls=_parse_tool_calls(message),
+                model=model,
+                fallback_used=is_fallback,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+            )
+        raise LLMError(f"All LLM models failed: {type(last_error).__name__}") from last_error
+
+    async def stream(
+        self,
+        messages: list[dict],
+        result: LLMResult,
+        config: LLMConfig | None = None,
+        **kwargs,
+    ) -> AsyncIterator[str]:
+        """Yield tokens; fills `result` (model, fallback_used, usage, content) as it goes.
+
+        Falls back to the next model only when the failure happens before the first token.
+        """
+        config = config or default_llm_config()
+        kwargs.setdefault("temperature", settings.LLM_TEMPERATURE)
+        kwargs.setdefault("max_tokens", settings.LLM_MAX_TOKENS)
+        last_error: Exception | None = None
+        for model, is_fallback in self._model_plan(config):
+            emitted = False
+            try:
+                response = await self._create_with_retries(model, messages, stream=True, **kwargs)
+                async for chunk in response:
+                    prompt_tokens, completion_tokens = _read_usage(chunk)
+                    if prompt_tokens or completion_tokens:
+                        result.prompt_tokens, result.completion_tokens = prompt_tokens, completion_tokens
+                    token = chunk.choices[0].delta.content if chunk.choices else None
+                    if not token:
+                        continue
+                    if not emitted:
+                        result.model, result.fallback_used, emitted = model, is_fallback, True
+                    result.content += token
+                    yield token
+            except _TRANSIENT_ERRORS as exc:
+                self._record(model, config, success=False)
+                if emitted:
+                    raise LLMError("LLM stream interrupted") from exc
+                last_error = exc
+                continue
+            self._record(model, config, success=True)
+            if not emitted:
+                result.model, result.fallback_used = model, is_fallback
+            return
+        raise LLMError(f"All LLM models failed: {type(last_error).__name__}") from last_error
+
+
+_llm_client: GroqClient | None = None
+
+
+def get_llm_client() -> GroqClient:
+    global _llm_client
+    if _llm_client is None:
+        _llm_client = GroqClient()
+    return _llm_client
