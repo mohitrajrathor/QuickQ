@@ -1,4 +1,4 @@
-"""Agentic retrieval: a bounded ReAct loop over Groq tool calling.
+"""Agentic retrieval: a bounded ReAct loop over LLM tool calling (Groq, or the NIM last-resort tier).
 
 The agent plans, issues targeted searches (rewriting the question as needed), reflects on
 coverage and stops via `final_answer`. The answer itself is written afterwards by the
@@ -30,12 +30,15 @@ class AgentState:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     model: str | None = None
+    provider: str | None = None  # sticky "nim" once any step was served by NIM
     fallback_used: bool = False
 
     def add_usage(self, result: LLMResult) -> None:
         self.prompt_tokens += result.prompt_tokens
         self.completion_tokens += result.completion_tokens
         self.model = result.model
+        if result.provider and self.provider != "nim":
+            self.provider = result.provider
         self.fallback_used = self.fallback_used or result.fallback_used
 
     def add_chunks(self, chunks: list[dict]) -> list[tuple[int, dict]]:

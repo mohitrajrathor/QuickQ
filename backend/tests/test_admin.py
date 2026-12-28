@@ -51,7 +51,8 @@ async def _seed_bot_with_logs(db_session, latencies: list[float]) -> Chatbot:
         await record_query(
             db_session, chatbot_id=chatbot.id, user_id=owner.id, channel="api" if index % 2 else "web",
             mode="agentic" if index < 3 else "standard", status="ok", latency_ms=latency,
-            model="openai/gpt-oss-120b", fallback_used=index == 0, prompt_tokens=100, completion_tokens=50,
+            model="openai/gpt-oss-120b", fallback_used=index == 0, provider="nim" if index == 0 else "groq",
+            prompt_tokens=100, completion_tokens=50,
             retrieved_chunks=5, guardrail_reason=None, error=None,
         )
     for status, reason in (("blocked_input", "toxicity"), ("error", None), ("rate_limited", None)):
@@ -109,6 +110,7 @@ async def test_kpis_compute_percentiles_rates_and_breakdowns(client, admin_heade
     assert window["est_cost_usd"] == pytest.approx((1000 * 0.15 + 500 * 0.60) / 1_000_000, abs=1e-4)
     assert data["by_mode"] == {"standard": 9, "agentic": 3}
     assert data["by_channel"] == {"web": 7, "api": 5}
+    assert data["by_provider"] == {"groq": 9, "nim": 1}  # provider-less blocked/error rows excluded
     assert data["top_chatbots"][0]["id"] == str(chatbot.id)
     assert sum(b["queries"] for b in data["timeseries"]) == 12
     assert len(data["timeseries"]) >= 24
@@ -186,13 +188,18 @@ async def test_settings_read_update_validate_and_audit(client, admin_headers, re
     assert updated.json()["top_k"] == new_top_k and updated.json()["default_rag_mode"] == "agentic"
     assert (await client.get("/api/v1/admin/settings", headers=admin_headers)).json()["top_k"] == new_top_k
 
-    for bad in ({"top_k": 99}, {"toxicity_threshold": -1}, {"not_a_setting": True}, {"default_rag_mode": "x"}):
+    for bad in ({"top_k": 99}, {"toxicity_threshold": -1}, {"not_a_setting": True}, {"default_rag_mode": "x"},
+                {"nim_model": "bad model!"}):
         assert (await client.put("/api/v1/admin/settings", headers=admin_headers, json=bad)).status_code == 422
 
     audit = (await db_session.execute(
         select(AuditLog).where(AuditLog.action == "settings.update").order_by(AuditLog.created_at.desc())
     )).scalars().first()
     assert audit.details["top_k"] == [current["top_k"], new_top_k]
+
+    nim = await client.put("/api/v1/admin/settings", headers=admin_headers,
+                           json={"nim_fallback_enabled": False, "nim_model": "qwen/qwen4-35b-a3b"})
+    assert nim.status_code == 200 and nim.json()["nim_fallback_enabled"] is False
 
 
 @pytest.mark.db
@@ -218,5 +225,6 @@ async def test_system_status(client, admin_headers):
     assert data["db"] == "ok"
     assert data["redis"] == "ok"
     assert data["llm"] == "unconfigured"  # no GROQ_API_KEY in tests
+    assert data["nim"] == "unconfigured"
     assert data["worker"] in ("ok", "error", "unknown")
     assert data["environment"] == "testing"

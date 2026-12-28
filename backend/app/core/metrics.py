@@ -28,6 +28,11 @@ LLM_FALLBACK_TOTAL = Counter(
     "quickq_llm_fallback_total",
     "Times the fallback LLM model was used because the primary failed",
 )
+LLM_PROVIDER_TOTAL = Counter(
+    "quickq_llm_provider_total",
+    "Chat requests by the LLM provider that served them (groq|nim)",
+    ["provider"],
+)
 GUARDRAIL_BLOCKS_TOTAL = Counter(
     "quickq_guardrail_blocks_total",
     "Guardrail blocks by stage (input|output)",

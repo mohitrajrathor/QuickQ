@@ -1,4 +1,4 @@
-"""Shared fakes for RAG tests: a scriptable Groq SDK client and a scriptable GroqClient.
+"""Shared fakes for RAG tests: a scriptable Groq/NIM SDK client and a scriptable LLMClient.
 
 No network: every LLM interaction in the RAG test-suite goes through these.
 """
@@ -69,14 +69,15 @@ class FakeGroqSDK:
 
 
 class FakeLLMClient:
-    """Stands in for GroqClient at the pipeline level."""
+    """Stands in for LLMClient at the pipeline level."""
 
     def __init__(self, complete_results: list[LLMResult] | None = None, stream_tokens: list[str] | None = None,
                  model: str = "openai/gpt-oss-120b", fallback_used: bool = False,
-                 stream_error: Exception | None = None):
+                 stream_error: Exception | None = None, provider: str = "groq"):
         self.complete_results = list(complete_results or [])
         self.stream_tokens = stream_tokens or ["Answer [1]."]
         self.model, self.fallback_used, self.stream_error = model, fallback_used, stream_error
+        self.provider = provider
         self.complete_calls: list[dict] = []
         self.stream_calls: list[list[dict]] = []
 
@@ -93,7 +94,7 @@ class FakeLLMClient:
         self.stream_calls.append(messages)
         if self.stream_error:
             raise self.stream_error
-        result.model, result.fallback_used = self.model, self.fallback_used
+        result.model, result.fallback_used, result.provider = self.model, self.fallback_used, self.provider
         for token in self.stream_tokens:
             result.content += token
             yield token

@@ -21,6 +21,7 @@ class QueryLog(SQLModel, table=True):
     status: str = Field(default="ok", nullable=False, index=True)
     latency_ms: float = Field(default=0.0, nullable=False)
     model: str | None = Field(default=None)
+    provider: str | None = Field(default=None)  # 'groq' | 'nim'
     fallback_used: bool = Field(default=False, nullable=False)
     prompt_tokens: int = Field(default=0, nullable=False)
     completion_tokens: int = Field(default=0, nullable=False)

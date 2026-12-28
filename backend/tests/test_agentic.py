@@ -128,3 +128,16 @@ async def test_agent_caps_context(monkeypatch):
                                            tool_result("", [("final_answer", {"sufficient": True, "reason": "ok"})])]))
     _, state = await collect("question")
     assert len(state.chunks) == 2
+
+
+async def test_agent_runs_on_nim_tool_calls_and_marks_provider(monkeypatch, searches):
+    nim_turns = [
+        tool_result("", [("search_knowledge_base", {"query": "Pro pricing"})]),
+        tool_result("", [("final_answer", {"sufficient": True})]),
+    ]
+    for turn in nim_turns:
+        turn.model, turn.provider, turn.fallback_used = "qwen/qwen4-35b-a3b", "nim", True
+    use_client(monkeypatch, FakeLLMClient(nim_turns))
+    steps, state = await collect("How much is Pro?")
+    assert searches == ["Pro pricing"]
+    assert (state.provider, state.model, state.fallback_used) == ("nim", "qwen/qwen4-35b-a3b", True)

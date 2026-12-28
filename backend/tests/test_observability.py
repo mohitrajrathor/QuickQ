@@ -94,7 +94,8 @@ def test_json_log_lines_include_request_id_and_severity(monkeypatch):
 async def test_ready_checks_db_and_redis(client):
     response = await client.get("/ready")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "db": "ok", "redis": "ok"}
+    assert response.json() == {"status": "ok", "db": "ok", "redis": "ok",
+                               "llm": {"groq": "unconfigured", "nim": "unconfigured"}}
 
 
 async def test_ready_reports_degraded_without_db(client, monkeypatch):

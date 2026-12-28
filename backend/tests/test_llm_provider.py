@@ -1,13 +1,17 @@
 import groq
+import httpx
+import openai
 import pytest
 
 from app.core.config import settings
 from app.services.rag import llm_provider
-from app.services.rag.llm_provider import CircuitBreaker, GroqClient, LLMConfig, LLMError, LLMResult
+from app.services.rag.llm_provider import CircuitBreaker, LLMClient, LLMConfig, LLMError, LLMResult
 from tests.test_rag_fakes import FakeGroqSDK, SdkStream, sdk_response, status_error, timeout_error
 
-PRIMARY, FALLBACK = "openai/gpt-oss-120b", "openai/gpt-oss-20b"
+PRIMARY, FALLBACK, NIM_MODEL = "openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen4-35b-a3b"
 CONFIG = LLMConfig(PRIMARY, FALLBACK, True)
+NIM_CONFIG = LLMConfig(PRIMARY, FALLBACK, True, nim_enabled=True, nim_model=NIM_MODEL)
+_NIM_REQUEST = httpx.Request("POST", "https://integrate.api.nvidia.com/v1/chat/completions")
 
 
 @pytest.fixture(autouse=True)
@@ -16,9 +20,18 @@ def fast_backoff(monkeypatch):
     monkeypatch.setattr(settings, "LLM_MAX_RETRIES", 1)
 
 
-def make_client(script: dict, threshold: int = 3, cooldown: float = 30.0) -> tuple[GroqClient, FakeGroqSDK]:
+def make_client(script: dict, threshold: int = 3, cooldown: float = 30.0) -> tuple[LLMClient, FakeGroqSDK]:
     sdk = FakeGroqSDK(script)
-    return GroqClient(client=sdk, breaker=CircuitBreaker(threshold, cooldown)), sdk
+    return LLMClient(client=sdk, breaker=CircuitBreaker(threshold, cooldown)), sdk
+
+
+def make_tiered(groq_script: dict, nim_script: list) -> tuple[LLMClient, FakeGroqSDK, FakeGroqSDK]:
+    groq_sdk, nim_sdk = FakeGroqSDK(groq_script), FakeGroqSDK({NIM_MODEL: nim_script})
+    client = LLMClient(client=groq_sdk, breaker=CircuitBreaker(3, 30.0), nim_client=nim_sdk)
+    return client, groq_sdk, nim_sdk
+
+
+GROQ_EXHAUSTED = {PRIMARY: [status_error(groq.RateLimitError, 429)], FALLBACK: [status_error(groq.RateLimitError, 429)]}
 
 
 async def test_primary_success_returns_usage_and_model():
@@ -142,10 +155,131 @@ async def test_stream_does_not_fall_back_after_first_token():
 async def test_unconfigured_client_raises(monkeypatch):
     monkeypatch.setattr(settings, "GROQ_API_KEY", None)
     with pytest.raises(llm_provider.LLMUnconfiguredError):
-        await GroqClient().complete([{"role": "user", "content": "hi"}], CONFIG)
+        await LLMClient().complete([{"role": "user", "content": "hi"}], CONFIG)
 
 
 def test_tool_calls_are_parsed():
     response = sdk_response("", tool_calls=[("search_knowledge_base", {"query": "pricing"})])
     calls = llm_provider._parse_tool_calls(response.choices[0].message)
     assert calls == [{"id": "call_0", "name": "search_knowledge_base", "arguments": '{"query": "pricing"}'}]
+
+
+# --- NVIDIA NIM last-resort tier ---------------------------------------------------------------
+
+async def test_three_tier_order_groq_primary_then_groq_fallback_then_nim():
+    client, groq_sdk, nim_sdk = make_tiered(GROQ_EXHAUSTED, [sdk_response("from nim", prompt_tokens=7, completion_tokens=2)])
+    result = await client.complete([{"role": "user", "content": "hi"}], NIM_CONFIG)
+    assert groq_sdk.models_called() == [PRIMARY, FALLBACK]
+    assert nim_sdk.models_called() == [NIM_MODEL]
+    assert (result.content, result.model, result.provider, result.fallback_used) == ("from nim", NIM_MODEL, "nim", True)
+    assert (result.prompt_tokens, result.completion_tokens) == (7, 2)
+    # thinking disabled so reasoning tokens never eat max_tokens; no Groq-only kwargs leak to NIM
+    assert nim_sdk.calls[0]["extra_body"] == {"chat_template_kwargs": {"enable_thinking": False}}
+    assert "reasoning_effort" not in nim_sdk.calls[0]
+
+
+@pytest.mark.parametrize("error", [status_error(groq.InternalServerError, 503), timeout_error(),
+                                   status_error(groq.NotFoundError, 404), status_error(groq.APIStatusError, 413)])
+async def test_nim_used_after_any_fall_back_worthy_groq_failure(error):
+    client, _, nim_sdk = make_tiered({PRIMARY: [error], FALLBACK: [error]}, [sdk_response("nim")])
+    result = await client.complete([{"role": "user", "content": "hi"}], NIM_CONFIG)
+    assert result.provider == "nim" and nim_sdk.models_called() == [NIM_MODEL]
+
+
+async def test_groq_success_never_touches_nim():
+    client, _, nim_sdk = make_tiered({PRIMARY: [status_error(groq.RateLimitError, 429)], FALLBACK: [sdk_response("20b")]},
+                                     [sdk_response("nim")])
+    result = await client.complete([{"role": "user", "content": "hi"}], NIM_CONFIG)
+    assert (result.model, result.provider) == (FALLBACK, "groq")
+    assert nim_sdk.calls == []
+
+
+async def test_non_fallback_groq_error_is_not_masked_by_nim():
+    client, _, nim_sdk = make_tiered({PRIMARY: [status_error(groq.BadRequestError, 400)]}, [sdk_response("nim")])
+    with pytest.raises(groq.BadRequestError):
+        await client.complete([{"role": "user", "content": "hi"}], NIM_CONFIG)
+    assert nim_sdk.calls == []
+
+
+@pytest.mark.parametrize("config", [LLMConfig(PRIMARY, FALLBACK, True, nim_enabled=False, nim_model=NIM_MODEL),
+                                    LLMConfig(PRIMARY, FALLBACK, False, nim_enabled=True, nim_model=NIM_MODEL)])
+async def test_nim_skipped_when_disabled_or_fallback_off(config):
+    client, _, nim_sdk = make_tiered(GROQ_EXHAUSTED, [sdk_response("nim")])
+    with pytest.raises(LLMError):
+        await client.complete([{"role": "user", "content": "hi"}], config)
+    assert nim_sdk.calls == []
+
+
+async def test_nim_not_configured_raises_llm_error(monkeypatch):
+    monkeypatch.setattr(settings, "NIM_API_KEY", None)
+    client, groq_sdk = make_client(GROQ_EXHAUSTED)  # no injected NIM client
+    assert [provider for _, provider, _ in client._model_plan(NIM_CONFIG)] == ["groq", "groq"]
+    with pytest.raises(LLMError):
+        await client.complete([{"role": "user", "content": "hi"}], NIM_CONFIG)
+    assert groq_sdk.models_called() == [PRIMARY, FALLBACK]
+
+
+async def test_nim_configured_by_env_key_is_planned_last(monkeypatch):
+    monkeypatch.setattr(settings, "NIM_API_KEY", "nvapi-test-not-a-real-key")
+    client, _ = make_client({})
+    assert client._model_plan(NIM_CONFIG) == [(PRIMARY, "groq", False), (FALLBACK, "groq", True), (NIM_MODEL, "nim", True)]
+
+
+async def test_circuit_open_plan_skips_primary_but_keeps_nim_last():
+    client, _, _ = make_tiered({}, [])
+    for _ in range(3):
+        client.breaker.record_failure(PRIMARY)
+    assert client._model_plan(NIM_CONFIG) == [(FALLBACK, "groq", True), (NIM_MODEL, "nim", True)]
+
+
+async def test_nim_failure_becomes_llm_error_not_raw_sdk_error():
+    nim_error = openai.InternalServerError("HTTP 502", response=httpx.Response(502, request=_NIM_REQUEST), body=None)
+    client, _, nim_sdk = make_tiered(GROQ_EXHAUSTED, [nim_error])
+    with pytest.raises(LLMError):
+        await client.complete([{"role": "user", "content": "hi"}], NIM_CONFIG)
+    assert nim_sdk.models_called() == [NIM_MODEL]  # single attempt, no retries on the slow tier
+
+
+async def test_nim_uses_its_own_longer_timeout(monkeypatch):
+    seen = {}
+
+    async def fake_wait_for(coro, timeout):
+        seen.setdefault("timeouts", []).append(timeout)
+        return await coro
+
+    monkeypatch.setattr(settings, "NIM_TIMEOUT_SECONDS", 60.0)
+    monkeypatch.setattr(llm_provider.asyncio, "wait_for", fake_wait_for)
+    client, _, _ = make_tiered(GROQ_EXHAUSTED, [sdk_response("nim")])
+    await client.complete([{"role": "user", "content": "hi"}], NIM_CONFIG)
+    assert seen["timeouts"][-1] == 65.0
+    assert settings.LLM_TIMEOUT_SECONDS + 5 in seen["timeouts"][:-1]
+
+
+async def test_stream_falls_back_to_nim_before_first_token():
+    client, _, nim_sdk = make_tiered(
+        {PRIMARY: [status_error(groq.RateLimitError, 429)],
+         FALLBACK: [SdkStream(["never"], fail_after=0, error=status_error(groq.InternalServerError, 503))]},
+        [SdkStream(["Slow", " but", " fine"])],
+    )
+    result = LLMResult()
+    tokens = [t async for t in client.stream([{"role": "user", "content": "hi"}], result, NIM_CONFIG)]
+    assert tokens == ["Slow", " but", " fine"]
+    assert (result.model, result.provider, result.fallback_used) == (NIM_MODEL, "nim", True)
+    assert nim_sdk.calls[0]["stream_options"] == {"include_usage": True}
+
+
+async def test_stream_from_groq_reports_groq_provider():
+    client, _, nim_sdk = make_tiered({PRIMARY: [SdkStream(["hi"])]}, [SdkStream(["nim"])])
+    result = LLMResult()
+    assert [t async for t in client.stream([{"role": "user", "content": "x"}], result, NIM_CONFIG)] == ["hi"]
+    assert (result.provider, result.fallback_used) == ("groq", False) and nim_sdk.calls == []
+
+
+async def test_nim_tool_calling_round_trip_is_parsed():
+    reply = sdk_response("", tool_calls=[("search_knowledge_base", {"query": "pricing"})])
+    client, _, nim_sdk = make_tiered(GROQ_EXHAUSTED, [reply])
+    result = await client.complete([{"role": "user", "content": "hi"}], NIM_CONFIG, tools=[{"type": "function"}],
+                                   tool_choice="auto")
+    assert result.provider == "nim"
+    assert result.tool_calls == [{"id": "call_0", "name": "search_knowledge_base", "arguments": '{"query": "pricing"}'}]
+    assert nim_sdk.calls[0]["tools"] == [{"type": "function"}]

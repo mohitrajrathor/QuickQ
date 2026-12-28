@@ -242,6 +242,16 @@ async def test_fallback_flag_propagates(env):
     assert env.logged[0]["fallback_used"] is True
 
 
+async def test_nim_provider_reaches_response_done_event_and_query_log(env):
+    env.llm.fallback_used, env.llm.model, env.llm.provider = True, "qwen/qwen4-35b-a3b", "nim"
+    data = (await env.client.post(f"/api/v1/chat/{env.bot.id}", json={"message": "q"})).json()
+    assert (data["provider"], data["model"], data["fallback_used"]) == ("nim", "qwen/qwen4-35b-a3b", True)
+    assert env.logged[0]["provider"] == "nim"
+    res = await env.client.post(f"/api/v1/chat/web/{env.bot.id}", json={"message": "q", "stream": True})
+    done = parse_sse(res.text)[-1][1]
+    assert done["provider"] == "nim" and done["fallback_used"] is True
+
+
 @pytest.mark.parametrize("body", [{"message": ""}, {"message": "   "}, {"message": "x" * 4001},
                                   {"message": "hi", "mode": "turbo"}])
 async def test_request_validation(env, body):

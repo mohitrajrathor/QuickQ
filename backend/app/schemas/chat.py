@@ -65,6 +65,7 @@ class ChatResponse(BaseModel):
     sources: list[ChatSource] = Field(default_factory=list)
     mode: Literal["standard", "agentic"] = "standard"
     model: str | None = None
+    provider: Literal["groq", "nim"] | None = None
     fallback_used: bool = False
     latency_ms: float = 0.0
     steps: list[ChatStep] = Field(default_factory=list)
