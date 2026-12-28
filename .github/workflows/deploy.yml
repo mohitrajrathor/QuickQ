@@ -77,13 +77,19 @@ jobs:
           cache-from: type=gha,scope=backend
           cache-to: type=gha,scope=backend,mode=max
 
-      - name: Secret list (GROQ key only once it has a version)
+      - name: Secret list (LLM keys only once they have a version)
         run: |
           SECRETS="DATABASE_URL=quickq-database-url:latest,REDIS_URL=quickq-redis-url:latest,SECRET_KEY=quickq-secret-key:latest"
           if [ -n "$(gcloud secrets versions list quickq-groq-api-key --project "$PROJECT_ID" --filter=state=ENABLED --limit 1 --format='value(name)')" ]; then
             SECRETS="${SECRETS},GROQ_API_KEY=quickq-groq-api-key:latest"
           else
             echo "::warning::quickq-groq-api-key has no version - API will run with LLM unconfigured"
+          fi
+          # NVIDIA NIM: slow last-resort chat tier after both Groq models (optional).
+          if [ -n "$(gcloud secrets versions list quickq-nim-api-key --project "$PROJECT_ID" --filter=state=ENABLED --limit 1 --format='value(name)' 2>/dev/null)" ]; then
+            SECRETS="${SECRETS},NIM_API_KEY=quickq-nim-api-key:latest"
+          else
+            echo "::warning::quickq-nim-api-key has no version - the NIM fallback tier is disabled"
           fi
           # /metrics is served in production only with a token (404 otherwise).
           if [ -n "$(gcloud secrets versions list quickq-metrics-token --project "$PROJECT_ID" --filter=state=ENABLED --limit 1 --format='value(name)' 2>/dev/null)" ]; then

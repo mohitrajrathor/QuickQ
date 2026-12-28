@@ -19,7 +19,7 @@ reconciles the project. It never prints secrets. [`infra/teardown.sh`](teardown.
                  Cloud SQL "quickq-pg" (Postgres 16 + pgvector, unix socket / Auth Proxy, IAM-authorized)
 
  Secret Manager -> runtime SA "quickq-runtime" ; Artifact Registry "quickq" -> images tagged with git SHA
- Cloud NAT "quickq-nat" -> outbound internet for the VM (Groq API, apt, Docker Hub)
+ Cloud NAT "quickq-nat" -> outbound internet for the VM (Groq + NVIDIA NIM APIs, apt, Docker Hub)
 ```
 
 ## Resources created
@@ -37,6 +37,7 @@ reconciles the project. It never prints secrets. [`infra/teardown.sh`](teardown.
 |  | `quickq-database-url-worker` (v1) | `postgresql+asyncpg://quickq:***@cloudsql-proxy:5432/quickq` (VM compose network) |
 |  | `quickq-redis-url` (v1) | `redis://:***@10.160.0.2:6379/0` |
 |  | `quickq-groq-api-key` (**no version yet**) | deploy.yml leaves `GROQ_API_KEY` unset until a version exists. To add it: `printf '%s' "$GROQ_API_KEY" \| gcloud secrets versions add quickq-groq-api-key --data-file - --project quickq-519015` |
+|  | `quickq-nim-api-key` (v1) | NVIDIA NIM key for the slow last-resort chat tier (Groq 120b -> Groq 20b -> NIM `qwen/qwen4-35b-a3b`). deploy.yml adds `NIM_API_KEY=quickq-nim-api-key:latest` to Cloud Run `--set-secrets` only when a version exists, and `vm/deploy.sh` writes `NIM_API_KEY` into the worker `.env` the same way as the Groq key (the worker runs RAGAS evals, whose default judge is NIM). Created and IAM-bound by `setup.sh` (idempotent); add a value with `printf '%s' "$NIM_API_KEY" \| gcloud secrets versions add quickq-nim-api-key --data-file - --project quickq-519015` |
 | VPC (default network) | subnet `default` asia-south1 10.160.0.0/20 | Private Google Access **enabled** |
 | Cloud Router + NAT | `quickq-router`, `quickq-nat` (auto-allocated IPs, all subnet ranges) | egress for the VM, which has no external IP |
 | Internal static IP | `quickq-worker-ip` = `10.160.0.2` | stable Redis address for `quickq-redis-url` |
@@ -54,13 +55,13 @@ reconciles the project. It never prints secrets. [`infra/teardown.sh`](teardown.
 | Principal | Role | Scope |
 |---|---|---|
 | quickq-runtime | `roles/cloudsql.client`, `roles/logging.logWriter`, `roles/monitoring.metricWriter`, `roles/cloudtrace.agent` | project |
-| quickq-runtime | `roles/secretmanager.secretAccessor` | each of the 5 `quickq-*` secrets (not project-wide) |
+| quickq-runtime | `roles/secretmanager.secretAccessor` | each of the 6 `quickq-*` secrets (not project-wide) |
 | quickq-runtime | `roles/artifactregistry.reader` | repo `quickq` (lets the VM pull images) |
 | quickq-deployer | `roles/run.admin`, `roles/cloudsql.client`, `roles/compute.viewer`, `roles/iap.tunnelResourceAccessor` | project |
 | quickq-deployer | `roles/artifactregistry.writer` | repo `quickq` |
 | quickq-deployer | `roles/iam.serviceAccountUser` | on quickq-runtime only (deploy as it, OS Login on the VM) |
 | quickq-deployer | `roles/compute.osAdminLogin` | instance `quickq-worker` only |
-| quickq-deployer | `roles/secretmanager.viewer` | the 5 secrets (metadata only, used to check whether the Groq key has a version. It **cannot read values**; this was verified) |
+| quickq-deployer | `roles/secretmanager.viewer` | the 6 secrets (metadata only, used to check whether the Groq / NIM keys have a version. It **cannot read values**; this was verified) |
 | GitHub repo principalSet | `roles/iam.workloadIdentityUser` | on quickq-deployer |
 
 ### GitHub configuration (set with `gh variable set`)

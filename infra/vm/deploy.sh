@@ -18,10 +18,11 @@ secret() {
 }
 
 render_env() {
-  local redis_url db_url redis_pw groq tmp
+  local redis_url db_url redis_pw groq nim tmp
   redis_url="$(secret quickq-redis-url)"
   db_url="$(secret quickq-database-url-worker)"
   groq="$(secret quickq-groq-api-key)"
+  nim="$(secret quickq-nim-api-key)"
   [ -n "$redis_url" ] && [ -n "$db_url" ] || { echo "required secrets missing" >&2; exit 1; }
   # redis://:<password>@<ip>:6379/0  -> password, and an in-compose-network URL for the worker
   redis_pw="$(printf '%s' "$redis_url" | sed -E 's#^redis://:([^@]+)@.*#\1#')"
@@ -35,6 +36,7 @@ render_env() {
     echo "WORKER_DATABASE_URL=$db_url"
     echo "SECRET_KEY=$(secret quickq-secret-key)"
     [ -n "$groq" ] && echo "GROQ_API_KEY=$groq"
+    [ -n "$nim" ] && echo "NIM_API_KEY=$nim"
     echo "ENVIRONMENT=production"
     echo "DEBUG=false"
     echo "LOG_JSON=true"
