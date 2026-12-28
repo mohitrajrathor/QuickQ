@@ -50,6 +50,8 @@ Agentic mode is designed for multi-hop questions that need facts from two or mor
 
 Both modes use Groq. The primary model is `openai/gpt-oss-120b`. If a call to the primary model fails, times out or is rate limited by the provider, QuickQ retries the same call with the fallback model `openai/gpt-oss-20b`, as long as `fallback_enabled` is on. The response reports which model produced the answer in `model` and sets `fallback_used` to `true` when the fallback was needed. Administrators can see the fallback rate on the admin KPI dashboard.
 
+If both Groq models fail as well, QuickQ makes one last attempt with an NVIDIA NIM model (`qwen/qwen4-35b-a3b` by default, setting `nim_model`), as long as `nim_fallback_enabled` is on. NIM is much slower (5 to 30 seconds before the first token), so it is never tried first. Answers from this tier report `provider: "nim"` and `fallback_used: true`, and the chat window shows a "slow fallback" badge. Agentic mode works on NIM too, because the NIM model supports tool calling.
+
 ## Retrieval settings that affect both modes
 
 These platform settings are controlled by administrators:

@@ -47,8 +47,8 @@ Each chatbot's chunks are tagged with its `chatbot_id`, and every retrieval is f
 ## Data handling
 
 - Embeddings (`BAAI/bge-small-en-v1.5`) and the toxicity classifier run locally, so whole documents are never sent to a third-party embedding service.
-- Only the user's question, recent history and the retrieved chunks are sent to the LLM provider (Groq) when generating an answer.
-- Secrets such as `GROQ_API_KEY` and `SECRET_KEY` are read from environment variables and are never written to logs.
+- Only the user's question, recent history and the retrieved chunks are sent to the LLM provider (Groq, or NVIDIA NIM when the last-resort backup answers) when generating an answer.
+- Secrets such as `GROQ_API_KEY`, `NIM_API_KEY` and `SECRET_KEY` are read from environment variables and are never written to logs.
 - CORS origins are restricted to the configured frontend URLs.
 
 ## Observability

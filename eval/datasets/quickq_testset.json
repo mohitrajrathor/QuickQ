@@ -107,7 +107,7 @@
       "id": "q12",
       "type": "single_hop",
       "question": "Which LLM models does QuickQ use for answers?",
-      "ground_truth": "QuickQ uses Groq with openai/gpt-oss-120b as the primary model and openai/gpt-oss-20b as the fallback model.",
+      "ground_truth": "QuickQ uses Groq with openai/gpt-oss-120b as the primary model and openai/gpt-oss-20b as the fallback model, with a slower NVIDIA NIM model (qwen/qwen4-35b-a3b) as a last-resort backup when both Groq models fail.",
       "source_docs": [
         "01_product_overview.md",
         "06_agentic_vs_standard_mode.md"
@@ -286,7 +286,7 @@
       "id": "q31",
       "type": "multi_hop",
       "question": "Which models run locally inside the QuickQ backend, and what data is actually sent to the LLM provider?",
-      "ground_truth": "The BAAI/bge-small-en-v1.5 embedding model and the unitary/toxic-bert toxicity classifier run locally; only the user's question, recent history and the retrieved chunks are sent to Groq when generating an answer.",
+      "ground_truth": "The BAAI/bge-small-en-v1.5 embedding model and the unitary/toxic-bert toxicity classifier run locally; only the user's question, recent history and the retrieved chunks are sent to the LLM provider (Groq, or NVIDIA NIM when the backup tier answers) when generating an answer.",
       "source_docs": [
         "01_product_overview.md",
         "07_guardrails_and_security.md"
