@@ -224,3 +224,6 @@ my_space/
 # Eval judge-score cache
 .eval_cache/
 eval/.eval_cache/
+
+# Local scratch space (moved-out files, experiments) - never committed
+.scratch/
