@@ -40,10 +40,10 @@ Faithfulness splits the answer into individual claims and checks each one agains
 
 ## How QuickQ runs the judge
 
-- The judge LLM is a Groq model, `qwen/qwen3.8-27b` by default, configurable with the `EVAL_JUDGE_MODEL` setting.
+- The judge LLM runs on NVIDIA NIM by default (`qwen/qwen4-35b-a3b`, setting `EVAL_NIM_JUDGE_MODEL`), so judging does not use the Groq quota needed for chat. Set `EVAL_JUDGE_PROVIDER=groq` to judge with a Groq model instead (`qwen/qwen3.8-27b` by default, setting `EVAL_JUDGE_MODEL`).
 - Embeddings for answer relevancy use the same local `BAAI/bge-small-en-v1.5` model as retrieval.
 - Requests to the judge are throttled to stay within provider rate limits and are retried with backoff when the provider returns HTTP 429.
-- Each run records the judge model and the RAGAS version used, so results stay comparable over time.
+- Each run records the judge provider, the judge model and the RAGAS version used, so results stay comparable over time.
 
 ## Reading the results
 

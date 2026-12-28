@@ -70,6 +70,7 @@ Keys look like `sk_` followed by 48 hexadecimal characters. The plaintext key is
   "sources": [{"id": "...", "content": "...", "source": "05_api_reference.md", "page": null, "score": 0.83}],
   "mode": "standard",
   "model": "openai/gpt-oss-120b",
+  "provider": "groq",
   "fallback_used": false,
   "latency_ms": 812.4,
   "steps": [],
@@ -77,11 +78,11 @@ Keys look like `sk_` followed by 48 hexadecimal characters. The plaintext key is
 }
 ```
 
-Citation numbers in `answer` match the order of `sources`. `blocked` is `true` when a guardrail stopped the request or the answer. `steps` lists the agent's steps (`plan`, `search`, `rewrite`, `reflect`, `answer`) in agentic mode.
+Citation numbers in `answer` match the order of `sources`. `blocked` is `true` when a guardrail stopped the request or the answer. `provider` is `groq` normally and `nim` when the slow NVIDIA NIM backup answered because both Groq models failed. `steps` lists the agent's steps (`plan`, `search`, `rewrite`, `reflect`, `answer`) in agentic mode.
 
 ### Streaming
 
-With `"stream": true` the response is `text/event-stream` with these events, in order: `step` (agentic progress, `{type, detail}`), `sources` (the list of sources), many `token` events (`{"t": "..."}` text fragments), and a final `done` event with `mode`, `model`, `fallback_used`, `latency_ms` and `blocked`. If something fails mid-stream, an `error` event with a `message` is sent.
+With `"stream": true` the response is `text/event-stream` with these events, in order: `step` (agentic progress, `{type, detail}`), `sources` (the list of sources), many `token` events (`{"t": "..."}` text fragments), and a final `done` event with `mode`, `model`, `provider`, `fallback_used`, `latency_ms` and `blocked`. If something fails mid-stream, an `error` event with a `message` is sent.
 
 ### Example
 

@@ -21,17 +21,25 @@ produced by these scripts against a running deployment and is stored here with t
   so retrieval, guardrails, LLM fallback and agentic mode are all exercised exactly as users see them.
 - **RAGAS 0.4** metrics (`backend/app/services/eval/`): `faithfulness`, `answer_relevancy` (ResponseRelevancy),
   `context_precision` (LLMContextPrecisionWithReference) and `context_recall` (LLMContextRecall).
-  Judge LLM: Groq via `langchain-groq` (`EVAL_JUDGE_MODEL`, default `qwen/qwen3.8-27b`).
+  Judge LLM: NVIDIA NIM via `langchain-openai` by default (`EVAL_JUDGE_PROVIDER=nim`, `EVAL_NIM_JUDGE_MODEL`, default
+  `qwen/qwen4-35b-a3b`, thinking disabled so it returns plain JSON), so judging never spends the Groq quota the chat
+  needs. `EVAL_JUDGE_PROVIDER=groq` uses Groq via `langchain-groq` (`EVAL_JUDGE_MODEL`, default `qwen/qwen3.8-27b`).
+  Results record `judge_provider` and `judge_model`.
   Embeddings for answer relevancy: the same local `BAAI/bge-small-en-v1.5` used for retrieval.
 - RAGAS scores cover **answerable** questions. The 4 unanswerable questions are scored with
   **refusal accuracy** (did the bot say the docs do not cover it). We also report the false-refusal rate on
   answerable questions so a bot cannot score well by refusing everything.
 - **Latency** is client-side wall clock per request (includes network), reported as p50/p95; the server-side
   `latency_ms` is recorded too.
+- **Serving tier**: every answer records the `model` and `provider` that served it. The chat chain is Groq
+  `openai/gpt-oss-120b` -> Groq `openai/gpt-oss-20b` -> NVIDIA NIM `qwen/qwen4-35b-a3b`, so a quota-limited run
+  spills into the lower tiers. `summary.md` reports the provider mix, latency per tier and RAGAS per tier, and
+  `primary_only` (answers served by the primary model) next to the overall numbers, so comparisons stay honest.
 
 ## Running
 
-Run from `backend/` so the backend environment (ragas, langchain-groq, `.env` with `GROQ_API_KEY`) is used.
+Run from `backend/` so the backend environment (ragas, langchain-openai/langchain-groq, `.env` with `NIM_API_KEY`
+or `NVIDIA_NIM_KEY` for the default judge) is used.
 
 ```bash
 cd backend
@@ -53,10 +61,11 @@ uv run python ../eval/load_test.py --api-url https://<api> --target health --con
 
 Variants: `standard`, `agentic`, `standard_dense` (hybrid search and rerank off), `standard_hybrid_norerank`.
 
-## Staying inside the Groq free tier
+## Staying inside the free tiers
 
-The chat model and the judge share one Groq key. Free-tier limits are per model (requests per minute and
-tokens per day), and one RAGAS sample costs several judge calls (faithfulness 2, answer relevancy 1 per
+With the default NIM judge, Groq is only spent on chat answers. NIM's free tier allows roughly 40 requests per
+minute; `EVAL_RPM=25` stays under it. With `EVAL_JUDGE_PROVIDER=groq` the chat model and the judge share one Groq key
+(limits are per model: ~100 requests/day, 8,000 tokens/min). One RAGAS sample costs several judge calls (faithfulness 2, answer relevancy 1 per
 `EVAL_ANSWER_RELEVANCY_STRICTNESS`, context precision 1 per retrieved chunk, context recall 1).
 
 - Chat calls are paced with `--chat-rpm` (default 8/min); 429s are retried after `Retry-After`.
@@ -67,12 +76,17 @@ tokens per day), and one RAGAS sample costs several judge calls (faithfulness 2,
 - Every metric score is cached on disk (`eval/.cache/ragas` for the benchmark, `EVAL_CACHE_DIR` for the
   worker), so re-running resumes without paying for finished samples.
 - Two-phase run: `--skip-scoring` collects answers now, `--score-only results/<ts>/results.json` scores later.
-- Use `--limit N` for a quick smoke run, or point `EVAL_JUDGE_MODEL` at a different Groq model so the judge
-  does not consume the chat model's daily quota.
+- Use `--limit N` for a quick smoke run.
+- Chat requests also count against the platform's `CHAT_DAILY_LIMIT_PER_IDENTITY` (40 per API key / user / IP per
+  UTC day). A full run (36 questions x 2 modes = 72 chats) needs two identities: `--auth-variants agentic` sends the
+  agentic variant with a logged-in user's Bearer token (`BENCH_LOGIN_EMAIL` / `BENCH_LOGIN_PASSWORD`) while the
+  standard variant uses the client IP. Prod limits stay unchanged.
 
 | Env var | Default | Meaning |
 | --- | --- | --- |
-| `EVAL_JUDGE_MODEL` | `qwen/qwen3.8-27b` | Groq judge model |
+| `EVAL_JUDGE_PROVIDER` | `nim` | `nim` (NVIDIA NIM via langchain-openai) or `groq` |
+| `EVAL_NIM_JUDGE_MODEL` | `qwen/qwen4-35b-a3b` | NIM judge model |
+| `EVAL_JUDGE_MODEL` | `qwen/qwen3.8-27b` | Groq judge model (`EVAL_JUDGE_PROVIDER=groq`) |
 | `EVAL_RPM` | 25 | Judge requests per minute |
 | `EVAL_MAX_WORKERS` | 2 | Samples scored concurrently |
 | `EVAL_MAX_RETRIES` | 5 | Retries per metric |

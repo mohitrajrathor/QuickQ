@@ -6,7 +6,7 @@
 QuickQ is an open-source project under the MIT License. You can self-host it with Docker Compose at no cost; you only need your own Groq API key for the LLM. The public demo is a showcase and has no paid plans.
 
 **Which LLM does QuickQ use?**
-Groq-hosted open-weight models: `openai/gpt-oss-120b` as the primary model and `openai/gpt-oss-20b` as the automatic fallback.
+Groq-hosted open-weight models: `openai/gpt-oss-120b` as the primary model and `openai/gpt-oss-20b` as the automatic fallback. If both Groq models are unavailable, a slower NVIDIA NIM model, `qwen/qwen4-35b-a3b`, answers as a last resort.
 
 **Does QuickQ train models on my documents?**
 No. Documents are chunked and embedded for retrieval only. Passages are sent to the LLM at question time to generate an answer.
@@ -55,7 +55,7 @@ The chatbot is restricted and the signed-in user's email is not in its allowed l
 
 ### HTTP 503 Service Unavailable
 
-Either an administrator has switched on maintenance mode (the response includes `Retry-After: 300`), or the language model provider is temporarily unavailable even after trying the fallback model. Wait and retry.
+Either an administrator has switched on maintenance mode (the response includes `Retry-After: 300`), or the language model providers are temporarily unavailable even after trying the Groq fallback model and the NVIDIA NIM backup. Wait and retry.
 
 ### HTTP 429 Too Many Requests
 
@@ -64,6 +64,10 @@ You exceeded the per-minute rate limit. Wait for the number of seconds in the `R
 ### Answers say `fallback_used: true`
 
 The primary model failed or was rate limited by the provider, so QuickQ answered with the fallback model `openai/gpt-oss-20b`. Answers are still grounded, but may be less detailed. Frequent fallbacks usually mean the Groq quota is exhausted.
+
+### An answer shows a "slow fallback" badge or took much longer
+
+Both Groq models were unavailable (usually because the daily Groq quota is used up), so the answer came from the NVIDIA NIM backup model `qwen/qwen4-35b-a3b`. The response has `provider: "nim"`. NIM can take 5 to 30 seconds before the first word appears; while waiting, the chat window says "Primary models are busy - using a slower backup model...".
 
 ### A message was blocked
 
