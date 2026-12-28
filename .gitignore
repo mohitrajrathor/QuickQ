@@ -227,3 +227,8 @@ eval/.eval_cache/
 
 # Local scratch space (moved-out files, experiments) - never committed
 .scratch/
+
+# HyperFrames source projects + raw captures stay local; MP4s live on the GitHub Release
+media/video/*
+!media/video/STORYLINES.md
+!media/video/previews/
