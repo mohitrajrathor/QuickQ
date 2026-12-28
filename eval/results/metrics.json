@@ -1,33 +1,59 @@
 {
-  "measured_at": "2026-12-27T18:29:13Z",
-  "n_questions": 10,
-  "judge_model": "qwen/qwen3.8-27b",
+  "measured_at": "2026-12-28T06:42:10Z",
+  "n_questions": 36,
+  "judge_model": "qwen/qwen4-35b-a3b",
+  "judge_provider": "nim",
   "ragas_version": "0.4.4",
-  "scoring_complete": true,
+  "scoring_complete": false,
   "metrics_scored": [
     "faithfulness",
+    "answer_relevancy",
+    "context_precision",
     "context_recall"
   ],
+  "metrics_complete": true,
   "modes": {
     "standard": {
-      "faithfulness": 0.9861,
-      "answer_relevancy": null,
-      "context_precision": null,
+      "faithfulness": 0.9623,
+      "answer_relevancy": 0.887,
+      "context_precision": 0.8758,
       "context_recall": 0.9375,
-      "p50_ms": 2243.1,
-      "p95_ms": 5626.8,
+      "p50_ms": 2132.1,
+      "p95_ms": 2670.2,
       "refusal_accuracy_on_unanswerable": 1.0,
-      "n_scored": 8
+      "n_scored": 32,
+      "provider_mix": {
+        "primary": 36
+      },
+      "primary_only": {
+        "faithfulness": 0.9623,
+        "answer_relevancy": 0.887,
+        "context_precision": 0.8758,
+        "context_recall": 0.9375,
+        "n": 32
+      }
     },
     "agentic": {
-      "faithfulness": 0.975,
-      "answer_relevancy": null,
-      "context_precision": null,
-      "context_recall": 0.9375,
-      "p50_ms": 3077.9,
-      "p95_ms": 3680.8,
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.9183,
+      "context_precision": 0.8616,
+      "context_recall": 1.0,
+      "p50_ms": 6519.4,
+      "p95_ms": 14407.9,
       "refusal_accuracy_on_unanswerable": 1.0,
-      "n_scored": 8
+      "n_scored": 25,
+      "provider_mix": {
+        "primary": 3,
+        "groq_fallback": 10,
+        "nim": 23
+      },
+      "primary_only": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.8895,
+        "context_precision": 0.8333,
+        "context_recall": 1.0,
+        "n": 3
+      }
     }
   }
 }

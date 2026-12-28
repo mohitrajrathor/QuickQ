@@ -1,0 +1,106 @@
+Test set: /home/mohit/workspace/QuickQ/eval/datasets/quickq_testset.json -> 36 questions {'single_hop': 23, 'multi_hop': 9, 'unanswerable': 4}
+Target: https://quickq-api-93498541526.asia-south1.run.app chatbot=9035ce51-73b6-49f1-a57c-dfc7aae632d2 endpoint=web
+Variants: ['standard', 'agentic']; chat pace 4.0/min (~18 min of chat calls)
+Scoring: skipped
+Estimated primary-model calls: ~216 (plus 1 prompt-guard call per question and variant)
+Variant standard (mode=standard, identity=api-key/ip) - 36 questions
+  [standard] 1/36 q01 2697.0 ms groq:openai/gpt-oss-120b ok
+  [standard] 2/36 q02 2434.6 ms groq:openai/gpt-oss-120b ok
+  [standard] 3/36 q03 1943.2 ms groq:openai/gpt-oss-120b ok
+  [standard] 4/36 q04 2174.1 ms groq:openai/gpt-oss-120b ok
+  [standard] 5/36 q05 2166.4 ms groq:openai/gpt-oss-120b ok
+  [standard] 6/36 q06 2587.0 ms groq:openai/gpt-oss-120b ok
+  [standard] 7/36 q07 1755.8 ms groq:openai/gpt-oss-120b ok
+  [standard] 8/36 q08 2140.4 ms groq:openai/gpt-oss-120b ok
+  [standard] 9/36 q09 2098.2 ms groq:openai/gpt-oss-120b ok
+  [standard] 10/36 q10 1821.9 ms groq:openai/gpt-oss-120b ok
+  [standard] 11/36 q11 2202.5 ms groq:openai/gpt-oss-120b ok
+  [standard] 12/36 q12 2412.7 ms groq:openai/gpt-oss-120b ok
+  [standard] 13/36 q13 1989.6 ms groq:openai/gpt-oss-120b ok
+  [standard] 14/36 q14 1867.9 ms groq:openai/gpt-oss-120b ok
+  [standard] 15/36 q15 2069.4 ms groq:openai/gpt-oss-120b ok
+  [standard] 16/36 q16 1792.8 ms groq:openai/gpt-oss-120b ok
+  [standard] 17/36 q17 2352.9 ms groq:openai/gpt-oss-120b ok
+  [standard] 18/36 q18 1951.3 ms groq:openai/gpt-oss-120b ok
+  [standard] 19/36 q19 1881.5 ms groq:openai/gpt-oss-120b ok
+  [standard] 20/36 q20 1863.0 ms groq:openai/gpt-oss-120b ok
+  [standard] 21/36 q21 2342.5 ms groq:openai/gpt-oss-120b ok
+  [standard] 22/36 q22 2072.7 ms groq:openai/gpt-oss-120b ok
+  [standard] 23/36 q23 2563.2 ms groq:openai/gpt-oss-120b ok
+  [standard] 24/36 q24 2423.9 ms groq:openai/gpt-oss-120b ok
+  [standard] 25/36 q25 2340.8 ms groq:openai/gpt-oss-120b ok
+  [standard] 26/36 q26 2282.6 ms groq:openai/gpt-oss-120b ok
+  [standard] 27/36 q27 2123.8 ms groq:openai/gpt-oss-120b ok
+  [standard] 28/36 q28 2030.1 ms groq:openai/gpt-oss-120b ok
+  [standard] 29/36 q29 2269.4 ms groq:openai/gpt-oss-120b ok
+  [standard] 30/36 q30 2350.9 ms groq:openai/gpt-oss-120b ok
+  [standard] 31/36 q31 2826.9 ms groq:openai/gpt-oss-120b ok
+  [standard] 32/36 q32 2661.3 ms groq:openai/gpt-oss-120b ok
+  [standard] 33/36 q33 1757.6 ms groq:openai/gpt-oss-120b ok
+  [standard] 34/36 q34 1667.6 ms groq:openai/gpt-oss-120b ok
+  [standard] 35/36 q35 1467.6 ms groq:openai/gpt-oss-120b ok
+  [standard] 36/36 q36 1814.8 ms groq:openai/gpt-oss-120b ok
+Variant agentic (mode=agentic, identity=user) - 36 questions
+  [agentic] 1/36 q01 2821.6 ms groq:openai/gpt-oss-120b ok
+  [agentic] 2/36 q02 2466.5 ms groq:openai/gpt-oss-120b ok
+  [agentic] 3/36 q03 2237.0 ms groq:openai/gpt-oss-120b ok
+  [agentic] 4/36 q04 3196.9 ms groq:openai/gpt-oss-20b ok
+  [agentic] 5/36 q05 2782.9 ms groq:openai/gpt-oss-20b ok
+  [agentic] 6/36 q06 3287.8 ms groq:openai/gpt-oss-20b ok
+  [agentic] 7/36 q07 2933.5 ms groq:openai/gpt-oss-20b ok
+  [agentic] 8/36 q08 2781.0 ms groq:openai/gpt-oss-20b ok
+  [agentic] 9/36 q09 2796.2 ms groq:openai/gpt-oss-20b ok
+  [agentic] 10/36 q10 2426.8 ms groq:openai/gpt-oss-20b ok
+  [agentic] 11/36 q11 2793.7 ms groq:openai/gpt-oss-20b ok
+  [agentic] 12/36 q12 3219.6 ms groq:openai/gpt-oss-20b ok
+  [agentic] 13/36 q13 7133.1 ms nim:qwen/qwen4-35b-a3b ok
+  [agentic] 14/36 q14 8633.2 ms nim:qwen/qwen4-35b-a3b ok
+  [agentic] 15/36 q15 9988.2 ms nim:qwen/qwen4-35b-a3b ok
+  [agentic] 16/36 q16 20586.5 ms nim:qwen/qwen4-35b-a3b ok
+  [agentic] 17/36 q17 2853.0 ms groq:openai/gpt-oss-20b ok
+  [agentic] 18/36 q18 15098.7 ms nim:qwen/qwen4-35b-a3b ok
+  [agentic] 19/36 q19 10021.2 ms nim:qwen/qwen4-35b-a3b ok
+  [agentic] 20/36 q20 8100.2 ms nim:qwen/qwen4-35b-a3b ok
+  [agentic] 21/36 q21 6596.9 ms nim:qwen/qwen4-35b-a3b ok
+  [agentic] 22/36 q22 7896.6 ms nim:qwen/qwen4-35b-a3b ok
+  [agentic] 23/36 q23 11511.4 ms nim:qwen/qwen4-35b-a3b ok
+  [agentic] 24/36 q24 5127.8 ms nim:qwen/qwen4-35b-a3b ok
+  [agentic] 25/36 q25 4225.1 ms nim:qwen/qwen4-35b-a3b ok
+  [agentic] 26/36 q26 13495.1 ms nim:qwen/qwen4-35b-a3b ok
+  [agentic] 27/36 q27 3403.0 ms nim:qwen/qwen4-35b-a3b ok
+  [agentic] 28/36 q28 5033.0 ms nim:qwen/qwen4-35b-a3b ok
+  [agentic] 29/36 q29 6870.0 ms nim:qwen/qwen4-35b-a3b ok
+  [agentic] 30/36 q30 10879.4 ms nim:qwen/qwen4-35b-a3b ok
+  [agentic] 31/36 q31 8288.5 ms nim:qwen/qwen4-35b-a3b ok
+  [agentic] 32/36 q32 13476.2 ms nim:qwen/qwen4-35b-a3b ok
+  [agentic] 33/36 q33 6442.0 ms nim:qwen/qwen4-35b-a3b ok
+  [agentic] 34/36 q34 9958.2 ms nim:qwen/qwen4-35b-a3b ok
+  [agentic] 35/36 q35 8358.2 ms nim:openai/gpt-oss-20b ok
+  [agentic] 36/36 q36 14177.6 ms nim:openai/gpt-oss-20b ok
+# QuickQ benchmark - 2026-12-28T06:42:10Z
+
+- Questions: 36 ({'single_hop': 23, 'multi_hop': 9, 'unanswerable': 4})
+- Judge: `None` (groq) via ragas None
+- Target: `quickq-api-93498541526.asia-south1.run.app`, chatbot `9035ce51-73b6-49f1-a57c-dfc7aae632d2`
+- Latency is client-side wall clock (includes network). RAGAS scores cover answerable questions only;
+  unanswerable questions are scored by refusal accuracy.
+
+| Variant | Faithfulness | Answer relevancy | Context precision | Context recall | Refusal acc. (unanswerable) | p50 ms | p95 ms | Errors |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| standard | - | - | - | - | 1.000 | 2,132 | 2,670 | 0 |
+| agentic | - | - | - | - | 1.000 | 6,519 | 14,408 | 0 |
+
+- **standard**: single-hop faithfulness - / recall - (n=0); multi-hop faithfulness - / recall - (n=0); fallback rate 0.000; avg agent steps 2
+- **agentic**: single-hop faithfulness - / recall - (n=0); multi-hop faithfulness - / recall - (n=0); fallback rate 0.917; avg agent steps 4
+
+## By serving tier
+
+| Variant | Tier | Models | Answers | p50 ms | p95 ms | Scored n | Faithfulness | Answer relevancy | Context precision | Context recall |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| standard | primary | openai/gpt-oss-120b | 36 | 2,132 | 2,670 | 0 | - | - | - | - |
+| agentic | primary | openai/gpt-oss-120b | 3 | 2,466 | 2,786 | 0 | - | - | - | - |
+| agentic | groq_fallback | openai/gpt-oss-20b | 10 | 2,825 | 3,257 | 0 | - | - | - | - |
+| agentic | nim | openai/gpt-oss-20b, qwen/qwen4-35b-a3b | 23 | 8,358 | 15,007 | 0 | - | - | - | - |
+
+Wrote /home/mohit/workspace/QuickQ/eval/results/20261228T064210Z
+exit 0

@@ -1,0 +1,216 @@
+Scoring standard ...
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 3692.54it/s]
+Metric context_recall failed: OutputParserException
+  scored q01: {'faithfulness': 1.0, 'answer_relevancy': 0.9653, 'context_precision': 0.9167, 'context_recall': None}
+  scored q02: {'faithfulness': 1.0, 'answer_relevancy': 0.9299, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q03: {'faithfulness': 1.0, 'answer_relevancy': 0.9249, 'context_precision': 0.5, 'context_recall': 1.0}
+  scored q04: {'faithfulness': 1.0, 'answer_relevancy': 0.8156, 'context_precision': 0.75, 'context_recall': 1.0}
+  scored q05: {'faithfulness': 1.0, 'answer_relevancy': 0.8825, 'context_precision': 0.5, 'context_recall': 1.0}
+  scored q06: {'faithfulness': 1.0, 'answer_relevancy': 0.9286, 'context_precision': 0.7, 'context_recall': 1.0}
+  scored q07: {'faithfulness': 1.0, 'answer_relevancy': 0.9931, 'context_precision': 0.8667, 'context_recall': 1.0}
+  scored q08: {'faithfulness': 1.0, 'answer_relevancy': 0.9177, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q09: {'faithfulness': 0.75, 'answer_relevancy': 0.8511, 'context_precision': 0.8667, 'context_recall': 1.0}
+  scored q10: {'faithfulness': 1.0, 'answer_relevancy': 0.9824, 'context_precision': 0.7, 'context_recall': 0.0}
+  scored q11: {'faithfulness': 1.0, 'answer_relevancy': 0.9593, 'context_precision': 0.5833, 'context_recall': 1.0}
+  scored q12: {'faithfulness': 1.0, 'answer_relevancy': 0.7356, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q13: {'faithfulness': 1.0, 'answer_relevancy': 0.9402, 'context_precision': 0.5, 'context_recall': 1.0}
+  scored q14: {'faithfulness': 1.0, 'answer_relevancy': 0.8742, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q15: {'faithfulness': 1.0, 'answer_relevancy': 0.7532, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q16: {'faithfulness': 1.0, 'answer_relevancy': 1.0, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q17: {'faithfulness': 1.0, 'answer_relevancy': 0.8191, 'context_precision': 0.5, 'context_recall': 1.0}
+Metric context_recall failed: OutputParserException
+  scored q18: {'faithfulness': 1.0, 'answer_relevancy': 0.9775, 'context_precision': 1.0, 'context_recall': None}
+  scored q19: {'faithfulness': 1.0, 'answer_relevancy': 0.9693, 'context_precision': 0.3333, 'context_recall': 1.0}
+  scored q20: {'faithfulness': 1.0, 'answer_relevancy': 0.948, 'context_precision': 1.0, 'context_recall': 1.0}
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt context_recall_classification_prompt failed to parse output: The output parser failed to parse the output including retries.
+Judge call failed (RagasOutputParserException), retry 1 in 4.0s
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt context_recall_classification_prompt failed to parse output: The output parser failed to parse the output including retries.
+Judge call failed (RagasOutputParserException), retry 2 in 8.0s
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt context_recall_classification_prompt failed to parse output: The output parser failed to parse the output including retries.
+Judge call failed (RagasOutputParserException), retry 3 in 16.0s
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt context_recall_classification_prompt failed to parse output: The output parser failed to parse the output including retries.
+Judge call failed (RagasOutputParserException), retry 4 in 32.0s
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt context_recall_classification_prompt failed to parse output: The output parser failed to parse the output including retries.
+Judge call failed (RagasOutputParserException), retry 5 in 64.0s
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt context_recall_classification_prompt failed to parse output: The output parser failed to parse the output including retries.
+Metric context_recall failed: RagasOutputParserException
+  scored q21: {'faithfulness': 0.75, 'answer_relevancy': 0.9415, 'context_precision': 1.0, 'context_recall': None}
+  scored q22: {'faithfulness': 1.0, 'answer_relevancy': 0.6469, 'context_precision': 0.8875, 'context_recall': 1.0}
+  scored q23: {'faithfulness': 1.0, 'answer_relevancy': 0.0, 'context_precision': 0.0, 'context_recall': 0.3333}
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt context_recall_classification_prompt failed to parse output: The output parser failed to parse the output including retries.
+Judge call failed (RagasOutputParserException), retry 1 in 4.0s
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt context_recall_classification_prompt failed to parse output: The output parser failed to parse the output including retries.
+Judge call failed (RagasOutputParserException), retry 2 in 8.0s
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt context_recall_classification_prompt failed to parse output: The output parser failed to parse the output including retries.
+Judge call failed (RagasOutputParserException), retry 3 in 16.0s
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt context_recall_classification_prompt failed to parse output: The output parser failed to parse the output including retries.
+Judge call failed (RagasOutputParserException), retry 4 in 32.0s
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt context_recall_classification_prompt failed to parse output: The output parser failed to parse the output including retries.
+Judge call failed (RagasOutputParserException), retry 5 in 64.0s
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt context_recall_classification_prompt failed to parse output: The output parser failed to parse the output including retries.
+Metric context_recall failed: RagasOutputParserException
+  scored q24: {'faithfulness': 0.75, 'answer_relevancy': 0.8892, 'context_precision': 1.0, 'context_recall': None}
+  scored q25: {'faithfulness': 1.0, 'answer_relevancy': 0.9143, 'context_precision': 0.25, 'context_recall': 1.0}
+  scored q26: {'faithfulness': 1.0, 'answer_relevancy': 0.942, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q27: {'faithfulness': 1.0, 'answer_relevancy': 0.9859, 'context_precision': 0.5833, 'context_recall': 1.0}
+  scored q28: {'faithfulness': 0.5, 'answer_relevancy': 0.6377, 'context_precision': 0.75, 'context_recall': 1.0}
+  scored q29: {'faithfulness': 1.0, 'answer_relevancy': 0.8548, 'context_precision': 1.0, 'context_recall': 1.0}
+Metric context_recall failed: OutputParserException
+  scored q30: {'faithfulness': 1.0, 'answer_relevancy': 0.9305, 'context_precision': 0.7556, 'context_recall': None}
+  scored q31: {'faithfulness': 1.0, 'answer_relevancy': 0.7649, 'context_precision': 0.75, 'context_recall': 1.0}
+Judge call failed (LLMDidNotFinishException), retry 1 in 4.0s
+  scored q32: {'faithfulness': 1.0, 'answer_relevancy': 0.7664, 'context_precision': 0.8667, 'context_recall': 1.0}
+Scoring agentic ...
+  scored q01: {'faithfulness': 1.0, 'answer_relevancy': 0.7505, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q02: {'faithfulness': 1.0, 'answer_relevancy': 0.9299, 'context_precision': 0.8333, 'context_recall': 1.0}
+  scored q03: {'faithfulness': 0.6667, 'answer_relevancy': 0.7304, 'context_precision': 0.5, 'context_recall': 1.0}
+  scored q04: {'faithfulness': 1.0, 'answer_relevancy': 0.9341, 'context_precision': 0.45, 'context_recall': 1.0}
+  scored q05: {'faithfulness': 1.0, 'answer_relevancy': 0.8883, 'context_precision': 0.5, 'context_recall': 1.0}
+  scored q06: {'faithfulness': 1.0, 'answer_relevancy': 0.9195, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q07: {'faithfulness': 1.0, 'answer_relevancy': 0.9931, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q08: {'faithfulness': 1.0, 'answer_relevancy': 0.8802, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q09: {'faithfulness': 1.0, 'answer_relevancy': 0.7223, 'context_precision': 0.8667, 'context_recall': 1.0}
+  scored q10: {'faithfulness': 1.0, 'answer_relevancy': 1.0, 'context_precision': 0.7, 'context_recall': 0.0}
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt n_l_i_statement_prompt failed to parse output: The output parser failed to parse the output including retries.
+Judge call failed (RagasOutputParserException), retry 1 in 4.0s
+  scored q11: {'faithfulness': 1.0, 'answer_relevancy': 0.9373, 'context_precision': 0.4167, 'context_recall': 1.0}
+  scored q12: {'faithfulness': 1.0, 'answer_relevancy': 0.9709, 'context_precision': 0.8667, 'context_recall': 1.0}
+  scored q13: {'faithfulness': 1.0, 'answer_relevancy': 0.905, 'context_precision': 0.3333, 'context_recall': 1.0}
+  scored q14: {'faithfulness': 1.0, 'answer_relevancy': 1.0, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q15: {'faithfulness': 1.0, 'answer_relevancy': 0.8854, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q16: {'faithfulness': 1.0, 'answer_relevancy': 0.8982, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q17: {'faithfulness': 1.0, 'answer_relevancy': 0.9774, 'context_precision': 1.0, 'context_recall': 1.0}
+Metric context_recall failed: OutputParserException
+  scored q18: {'faithfulness': 1.0, 'answer_relevancy': 0.9547, 'context_precision': 1.0, 'context_recall': None}
+Judge call failed (LLMDidNotFinishException), retry 1 in 4.0s
+Judge call failed (LLMDidNotFinishException), retry 2 in 8.0s
+  scored q19: {'faithfulness': 1.0, 'answer_relevancy': 0.999, 'context_precision': 0.3333, 'context_recall': 1.0}
+  scored q20: {'faithfulness': 1.0, 'answer_relevancy': 0.9965, 'context_precision': 1.0, 'context_recall': 1.0}
+Metric context_recall failed: OutputParserException
+  scored q21: {'faithfulness': 0.5, 'answer_relevancy': 0.969, 'context_precision': 1.0, 'context_recall': None}
+  scored q22: {'faithfulness': 1.0, 'answer_relevancy': 0.6573, 'context_precision': 0.9167, 'context_recall': 1.0}
+  scored q23: {'faithfulness': 0.75, 'answer_relevancy': 0.8538, 'context_precision': 0.0, 'context_recall': 1.0}
+  scored q24: {'faithfulness': 0.6, 'answer_relevancy': 0.0, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q25: {'faithfulness': 1.0, 'answer_relevancy': 1.0, 'context_precision': 0.3333, 'context_recall': 1.0}
+  scored q26: {'faithfulness': 1.0, 'answer_relevancy': 0.8372, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q27: {'faithfulness': 1.0, 'answer_relevancy': 0.9836, 'context_precision': 0.7, 'context_recall': 1.0}
+  scored q28: {'faithfulness': 0.625, 'answer_relevancy': 0.8625, 'context_precision': 1.0, 'context_recall': 1.0}
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt n_l_i_statement_prompt failed to parse output: The output parser failed to parse the output including retries.
+Judge call failed (RagasOutputParserException), retry 1 in 4.0s
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt n_l_i_statement_prompt failed to parse output: The output parser failed to parse the output including retries.
+Judge call failed (RagasOutputParserException), retry 2 in 8.0s
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt n_l_i_statement_prompt failed to parse output: The output parser failed to parse the output including retries.
+Judge call failed (RagasOutputParserException), retry 3 in 16.0s
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt n_l_i_statement_prompt failed to parse output: The output parser failed to parse the output including retries.
+Judge call failed (RagasOutputParserException), retry 4 in 32.0s
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt n_l_i_statement_prompt failed to parse output: The output parser failed to parse the output including retries.
+Judge call failed (RagasOutputParserException), retry 5 in 64.0s
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt n_l_i_statement_prompt failed to parse output: The output parser failed to parse the output including retries.
+Metric faithfulness failed: RagasOutputParserException
+Metric context_recall failed: OutputParserException
+  scored q29: {'faithfulness': None, 'answer_relevancy': 0.9544, 'context_precision': 1.0, 'context_recall': None}
+  scored q30: {'faithfulness': 1.0, 'answer_relevancy': 0.8398, 'context_precision': 0.7556, 'context_recall': 1.0}
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt n_l_i_statement_prompt failed to parse output: The output parser failed to parse the output including retries.
+Judge call failed (RagasOutputParserException), retry 1 in 4.0s
+Judge call failed (LLMDidNotFinishException), retry 2 in 8.0s
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt n_l_i_statement_prompt failed to parse output: The output parser failed to parse the output including retries.
+Judge call failed (RagasOutputParserException), retry 3 in 16.0s
+Judge call failed (LLMDidNotFinishException), retry 4 in 32.0s
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt fix_output_format failed to parse output: The output parser failed to parse the output including retries.
+Prompt n_l_i_statement_prompt failed to parse output: The output parser failed to parse the output including retries.
+Judge call failed (RagasOutputParserException), retry 5 in 64.0s
+Metric faithfulness failed: LLMDidNotFinishException
+  scored q31: {'faithfulness': None, 'answer_relevancy': 0.7488, 'context_precision': 0.3333, 'context_recall': 1.0}
+  scored q32: {'faithfulness': 0.5, 'answer_relevancy': 0.7727, 'context_precision': 0.7, 'context_recall': 1.0}
+# QuickQ benchmark - 2026-12-28T06:42:10Z
+
+- Questions: 36 ({'single_hop': 23, 'multi_hop': 9, 'unanswerable': 4})
+- Judge: `qwen3.5:4b` (ollama) via ragas 0.4.4
+- Target: `quickq-api-93498541526.asia-south1.run.app`, chatbot `9035ce51-73b6-49f1-a57c-dfc7aae632d2`
+- Latency is client-side wall clock (includes network). RAGAS scores cover answerable questions only;
+  unanswerable questions are scored by refusal accuracy.
+
+| Variant | Faithfulness | Answer relevancy | Context precision | Context recall | Refusal acc. (unanswerable) | p50 ms | p95 ms | Errors |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| standard | 0.961 | 0.858 | 0.767 | 0.938 | 1.000 | 2,132 | 2,670 | 0 |
+| agentic | 0.921 | 0.867 | 0.767 | 0.966 | 1.000 | 6,519 | 14,408 | 0 |
+
+- **standard**: single-hop faithfulness 0.967 / recall 0.947 (n=23); multi-hop faithfulness 0.944 / recall 0.917 (n=9); fallback rate 0.000; avg agent steps 2
+- **agentic**: single-hop faithfulness 0.946 / recall 0.952 (n=23); multi-hop faithfulness 0.839 / recall 1.000 (n=9); fallback rate 0.917; avg agent steps 4
+
+## By serving tier
+
+| Variant | Tier | Models | Answers | p50 ms | p95 ms | Scored n | Faithfulness | Answer relevancy | Context precision | Context recall |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| standard | primary | openai/gpt-oss-120b | 36 | 2,132 | 2,670 | 32 | 0.961 | 0.858 | 0.767 | 0.938 |
+| agentic | primary | openai/gpt-oss-120b | 3 | 2,466 | 2,786 | 3 | 0.889 | 0.804 | 0.778 | 1.000 |
+| agentic | groq_fallback | openai/gpt-oss-20b | 10 | 2,825 | 3,257 | 10 | 1.000 | 0.922 | 0.780 | 0.900 |
+| agentic | nim | openai/gpt-oss-20b, qwen/qwen4-35b-a3b | 23 | 8,358 | 15,007 | 19 | 0.881 | 0.848 | 0.758 | 1.000 |
+
+Wrote /tmp/qq-calib/20261228T064210Z

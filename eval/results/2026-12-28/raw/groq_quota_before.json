@@ -1,0 +1,29 @@
+{
+  "measured_at": "2026-12-28T06:04:27.223538Z",
+  "models": {
+    "openai/gpt-oss-120b": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit-requests": "100",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "47",
+        "x-ratelimit-remaining-tokens": "7927",
+        "x-ratelimit-reset-requests": "12h43m12s",
+        "x-ratelimit-reset-tokens": "547ms"
+      },
+      "body": null
+    },
+    "openai/gpt-oss-20b": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit-requests": "100",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "99",
+        "x-ratelimit-remaining-tokens": "7927",
+        "x-ratelimit-reset-requests": "14m24s",
+        "x-ratelimit-reset-tokens": "547ms"
+      },
+      "body": null
+    }
+  }
+}

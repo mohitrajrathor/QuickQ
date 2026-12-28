@@ -1,0 +1,212 @@
+Scoring standard ...
+  scored q01: {'faithfulness': 1.0, 'answer_relevancy': 0.9898, 'context_precision': 0.9167, 'context_recall': 1.0}
+  scored q02: {'faithfulness': 1.0, 'answer_relevancy': 0.9775, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q03: {'faithfulness': 1.0, 'answer_relevancy': 0.9363, 'context_precision': 0.5, 'context_recall': 1.0}
+  scored q04: {'faithfulness': 1.0, 'answer_relevancy': 0.9399, 'context_precision': 0.9167, 'context_recall': 1.0}
+  scored q05: {'faithfulness': 1.0, 'answer_relevancy': 0.8883, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q06: {'faithfulness': 1.0, 'answer_relevancy': 0.9286, 'context_precision': 0.7, 'context_recall': 1.0}
+  scored q07: {'faithfulness': 1.0, 'answer_relevancy': 0.9556, 'context_precision': 0.8667, 'context_recall': 1.0}
+  scored q08: {'faithfulness': 1.0, 'answer_relevancy': 0.9434, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q09: {'faithfulness': 1.0, 'answer_relevancy': 0.8791, 'context_precision': 0.8667, 'context_recall': 1.0}
+  scored q10: {'faithfulness': 1.0, 'answer_relevancy': 0.9824, 'context_precision': 0.7, 'context_recall': 1.0}
+  scored q11: {'faithfulness': 1.0, 'answer_relevancy': 0.9628, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q12: {'faithfulness': 1.0, 'answer_relevancy': 0.7836, 'context_precision': 0.8875, 'context_recall': 1.0}
+  scored q13: {'faithfulness': 1.0, 'answer_relevancy': 0.9402, 'context_precision': 0.5833, 'context_recall': 1.0}
+  scored q14: {'faithfulness': 1.0, 'answer_relevancy': 1.0, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q15: {'faithfulness': 1.0, 'answer_relevancy': 0.8306, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q16: {'faithfulness': 1.0, 'answer_relevancy': 1.0, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q17: {'faithfulness': 1.0, 'answer_relevancy': 0.8268, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q18: {'faithfulness': 1.0, 'answer_relevancy': 0.9745, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q19: {'faithfulness': 1.0, 'answer_relevancy': 0.9693, 'context_precision': 0.3333, 'context_recall': 1.0}
+  scored q20: {'faithfulness': 1.0, 'answer_relevancy': 0.948, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q21: {'faithfulness': 1.0, 'answer_relevancy': 0.9342, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q22: {'faithfulness': 0.9, 'answer_relevancy': 0.6757, 'context_precision': 0.8875, 'context_recall': 1.0}
+  scored q23: {'faithfulness': 1.0, 'answer_relevancy': 0.0, 'context_precision': 0.8667, 'context_recall': 0.5}
+  scored q24: {'faithfulness': 0.8333, 'answer_relevancy': 0.776, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q25: {'faithfulness': 0.9091, 'answer_relevancy': 0.9654, 'context_precision': 0.75, 'context_recall': 1.0}
+  scored q26: {'faithfulness': 1.0, 'answer_relevancy': 0.9304, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q27: {'faithfulness': 1.0, 'answer_relevancy': 0.9834, 'context_precision': 0.5833, 'context_recall': 1.0}
+  scored q28: {'faithfulness': 0.4, 'answer_relevancy': 0.7279, 'context_precision': 1.0, 'context_recall': 0.5}
+  scored q29: {'faithfulness': 1.0, 'answer_relevancy': 0.857, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q30: {'faithfulness': 1.0, 'answer_relevancy': 0.9676, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q31: {'faithfulness': 0.75, 'answer_relevancy': 0.9869, 'context_precision': 0.75, 'context_recall': 0.5}
+  scored q32: {'faithfulness': 1.0, 'answer_relevancy': 0.9214, 'context_precision': 0.9167, 'context_recall': 0.5}
+Scoring agentic ...
+  scored q01: {'faithfulness': 1.0, 'answer_relevancy': 0.7949, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q02: {'faithfulness': 1.0, 'answer_relevancy': 0.9867, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q03: {'faithfulness': 1.0, 'answer_relevancy': 0.8869, 'context_precision': 0.5, 'context_recall': 1.0}
+  scored q04: {'faithfulness': 1.0, 'answer_relevancy': 0.943, 'context_precision': 0.8667, 'context_recall': 1.0}
+  scored q05: {'faithfulness': 1.0, 'answer_relevancy': 0.8828, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q06: {'faithfulness': 1.0, 'answer_relevancy': 0.9257, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q07: {'faithfulness': 1.0, 'answer_relevancy': 0.9877, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q08: {'faithfulness': 1.0, 'answer_relevancy': 0.939, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q09: {'faithfulness': 1.0, 'answer_relevancy': 0.6815, 'context_precision': 0.8667, 'context_recall': 1.0}
+  scored q10: {'faithfulness': 1.0, 'answer_relevancy': 1.0, 'context_precision': 0.7, 'context_recall': 1.0}
+  scored q11: {'faithfulness': 1.0, 'answer_relevancy': 0.9732, 'context_precision': 0.75, 'context_recall': 1.0}
+  scored q12: {'faithfulness': 1.0, 'answer_relevancy': 0.9668, 'context_precision': 0.8667, 'context_recall': 1.0}
+  scored q13: {'faithfulness': 1.0, 'answer_relevancy': 0.8164, 'context_precision': 0.5833, 'context_recall': 1.0}
+  scored q14: {'faithfulness': 1.0, 'answer_relevancy': 0.9555, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q15: {'faithfulness': 1.0, 'answer_relevancy': 0.8807, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q16: {'faithfulness': 1.0, 'answer_relevancy': 0.895, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q17: {'faithfulness': 1.0, 'answer_relevancy': 1.0, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q18: {'faithfulness': 1.0, 'answer_relevancy': 0.9728, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q19: {'faithfulness': 1.0, 'answer_relevancy': 0.9693, 'context_precision': 0.3333, 'context_recall': 1.0}
+  scored q21: {'faithfulness': 1.0, 'answer_relevancy': 0.969, 'context_precision': 1.0, 'context_recall': 1.0}
+  scored q22: {'faithfulness': 1.0, 'answer_relevancy': 0.6737, 'context_precision': 0.9167, 'context_recall': 1.0}
+  scored q20: {'faithfulness': 1.0, 'answer_relevancy': 0.9965, 'context_precision': 1.0, 'context_recall': 1.0}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 9810.83it/s]
+  scored q23: {'faithfulness': 1.0, 'answer_relevancy': 0.9481, 'context_precision': 0.4571, 'context_recall': 1.0}
+  scored q24: {'faithfulness': 1.0, 'answer_relevancy': 0.9133, 'context_precision': 0.8667, 'context_recall': 1.0}
+Judge call failed (APIConnectionError), retry 1 in 4.0s
+Judge call failed (APIConnectionError), retry 2 in 8.0s
+Judge call failed (APIConnectionError), retry 3 in 16.0s
+Judge call failed (APIConnectionError), retry 4 in 32.0s
+Judge call failed (APIConnectionError), retry 5 in 64.0s
+Judge call failed (APIConnectionError), retry 1 in 4.0s
+Judge call failed (APIConnectionError), retry 2 in 8.0s
+Judge call failed (APIConnectionError), retry 3 in 16.0s
+Judge call failed (APIConnectionError), retry 4 in 32.0s
+Judge call failed (APIConnectionError), retry 5 in 64.0s
+Metric context_recall failed: APIConnectionError
+  scored q25: {'faithfulness': 1.0, 'answer_relevancy': 1.0, 'context_precision': 0.8333, 'context_recall': None}
+Judge call failed (APIConnectionError), retry 1 in 4.0s
+Judge call failed (APIConnectionError), retry 2 in 8.0s
+Judge call failed (APIConnectionError), retry 3 in 16.0s
+Judge call failed (APIConnectionError), retry 4 in 32.0s
+Metric context_precision failed: APIConnectionError
+Judge call failed (APIConnectionError), retry 1 in 4.0s
+Judge call failed (APIConnectionError), retry 5 in 64.0s
+Judge call failed (APIConnectionError), retry 2 in 8.0s
+Judge call failed (APIConnectionError), retry 3 in 16.0s
+Judge call failed (APIConnectionError), retry 4 in 32.0s
+Judge call failed (APIConnectionError), retry 5 in 64.0s
+Metric faithfulness failed: APIConnectionError
+Judge call failed (APIConnectionError), retry 1 in 4.0s
+Judge call failed (APIConnectionError), retry 2 in 8.0s
+Judge call failed (APIConnectionError), retry 3 in 16.0s
+Judge call failed (APIConnectionError), retry 4 in 32.0s
+Metric context_recall failed: APIConnectionError
+  scored q26: {'faithfulness': 0.875, 'answer_relevancy': 0.9591, 'context_precision': None, 'context_recall': None}
+Judge call failed (APIConnectionError), retry 1 in 4.0s
+Judge call failed (APIConnectionError), retry 5 in 64.0s
+Judge call failed (APIConnectionError), retry 2 in 8.0s
+Judge call failed (APIConnectionError), retry 3 in 16.0s
+Judge call failed (APIConnectionError), retry 4 in 32.0s
+Judge call failed (APIConnectionError), retry 5 in 64.0s
+Metric answer_relevancy failed: APIConnectionError
+Judge call failed (APIConnectionError), retry 1 in 4.0s
+Judge call failed (APIConnectionError), retry 2 in 8.0s
+Judge call failed (APIConnectionError), retry 3 in 16.0s
+Judge call failed (APIConnectionError), retry 4 in 32.0s
+Metric faithfulness failed: APIConnectionError
+Judge call failed (APIConnectionError), retry 1 in 4.0s
+Judge call failed (APIConnectionError), retry 5 in 64.0s
+Judge call failed (APIConnectionError), retry 2 in 8.0s
+Judge call failed (APIConnectionError), retry 3 in 16.0s
+Judge call failed (APIConnectionError), retry 4 in 32.0s
+Judge call failed (APIConnectionError), retry 5 in 64.0s
+Metric context_precision failed: APIConnectionError
+Judge call failed (APIConnectionError), retry 1 in 4.0s
+Judge call failed (APIConnectionError), retry 2 in 8.0s
+Judge call failed (APIConnectionError), retry 3 in 16.0s
+Judge call failed (APIConnectionError), retry 4 in 32.0s
+Judge call failed (RateLimitError), retry 1 in 4.0s
+Judge call failed (RateLimitError), retry 5 in 64.0s
+Judge call failed (RateLimitError), retry 2 in 8.0s
+Judge call failed (RateLimitError), retry 3 in 16.0s
+Metric context_recall failed: RateLimitError
+  scored q27: {'faithfulness': None, 'answer_relevancy': None, 'context_precision': None, 'context_recall': None}
+Judge call failed (RateLimitError), retry 1 in 4.0s
+Judge call failed (RateLimitError), retry 4 in 32.0s
+Judge call failed (RateLimitError), retry 2 in 8.0s
+Judge call failed (RateLimitError), retry 5 in 64.0s
+Judge call failed (RateLimitError), retry 3 in 16.0s
+Metric context_precision failed: RateLimitError
+Judge call failed (RateLimitError), retry 4 in 32.0s
+Judge call failed (RateLimitError), retry 1 in 4.0s
+Judge call failed (RateLimitError), retry 5 in 64.0s
+Judge call failed (RateLimitError), retry 2 in 8.0s
+Judge call failed (RateLimitError), retry 3 in 16.0s
+Metric faithfulness failed: RateLimitError
+Judge call failed (RateLimitError), retry 1 in 4.0s
+Judge call failed (RateLimitError), retry 4 in 32.0s
+Judge call failed (RateLimitError), retry 2 in 8.0s
+Judge call failed (RateLimitError), retry 3 in 16.0s
+Judge call failed (RateLimitError), retry 5 in 64.0s
+Judge call failed (RateLimitError), retry 4 in 32.0s
+Metric context_recall failed: RateLimitError
+  scored q28: {'faithfulness': None, 'answer_relevancy': 0.8792, 'context_precision': None, 'context_recall': None}
+Judge call failed (RateLimitError), retry 5 in 64.0s
+Judge call failed (RateLimitError), retry 1 in 4.0s
+Metric answer_relevancy failed: RateLimitError
+Judge call failed (RateLimitError), retry 2 in 8.0s
+Judge call failed (RateLimitError), retry 1 in 4.0s
+Judge call failed (RateLimitError), retry 3 in 16.0s
+Judge call failed (RateLimitError), retry 2 in 8.0s
+Judge call failed (RateLimitError), retry 4 in 32.0s
+Judge call failed (RateLimitError), retry 3 in 16.0s
+Judge call failed (RateLimitError), retry 4 in 32.0s
+Judge call failed (RateLimitError), retry 5 in 64.0s
+Metric faithfulness failed: RateLimitError
+Judge call failed (RateLimitError), retry 5 in 64.0s
+Judge call failed (RateLimitError), retry 1 in 4.0s
+Metric context_precision failed: RateLimitError
+Judge call failed (RateLimitError), retry 2 in 8.0s
+Judge call failed (RateLimitError), retry 1 in 4.0s
+Judge call failed (RateLimitError), retry 3 in 16.0s
+Judge call failed (RateLimitError), retry 2 in 8.0s
+Judge call failed (RateLimitError), retry 4 in 32.0s
+Judge call failed (RateLimitError), retry 3 in 16.0s
+Judge call failed (RateLimitError), retry 5 in 64.0s
+Judge call failed (RateLimitError), retry 4 in 32.0s
+Judge call failed (RateLimitError), retry 5 in 64.0s
+Metric answer_relevancy failed: RateLimitError
+Metric context_recall failed: RateLimitError
+  scored q29: {'faithfulness': None, 'answer_relevancy': None, 'context_precision': None, 'context_recall': None}
+Judge call failed (RateLimitError), retry 1 in 4.0s
+Judge call failed (RateLimitError), retry 1 in 4.0s
+Judge call failed (RateLimitError), retry 2 in 8.0s
+Judge call failed (RateLimitError), retry 3 in 16.0s
+Judge call failed (RateLimitError), retry 2 in 8.0s
+Judge call failed (RateLimitError), retry 3 in 16.0s
+Judge call failed (RateLimitError), retry 4 in 32.0s
+Judge call failed (RateLimitError), retry 4 in 32.0s
+Judge call failed (RateLimitError), retry 5 in 64.0s
+Judge call failed (RateLimitError), retry 5 in 64.0s
+Metric context_precision failed: RateLimitError
+Judge call failed (RateLimitError), retry 1 in 4.0s
+Metric faithfulness failed: RateLimitError
+Judge call failed (RateLimitError), retry 1 in 4.0s
+Judge call failed (RateLimitError), retry 2 in 8.0s
+Judge call failed (RateLimitError), retry 3 in 16.0s
+Judge call failed (RateLimitError), retry 2 in 8.0s
+Judge call failed (RateLimitError), retry 3 in 16.0s
+Judge call failed (RateLimitError), retry 4 in 32.0s
+Judge call failed (RateLimitError), retry 4 in 32.0s
+Judge call failed (RateLimitError), retry 5 in 64.0s
+Judge call failed (RateLimitError), retry 5 in 64.0s
+Metric context_recall failed: RateLimitError
+  scored q30: {'faithfulness': None, 'answer_relevancy': None, 'context_precision': None, 'context_recall': None}
+Judge call failed (RateLimitError), retry 1 in 4.0s
+Metric answer_relevancy failed: RateLimitError
+Judge call failed (RateLimitError), retry 1 in 4.0s
+Judge call failed (RateLimitError), retry 2 in 8.0s
+Judge call failed (RateLimitError), retry 2 in 8.0s
+Judge call failed (RateLimitError), retry 3 in 16.0s
+Judge call failed (RateLimitError), retry 3 in 16.0s
+Judge call failed (RateLimitError), retry 4 in 32.0s
+Judge call failed (RateLimitError), retry 4 in 32.0s
+Judge call failed (RateLimitError), retry 5 in 64.0s
+Metric faithfulness failed: RateLimitError
+Judge call failed (RateLimitError), retry 5 in 64.0s
+Judge call failed (RateLimitError), retry 1 in 4.0s
+Metric context_precision failed: RateLimitError
+Judge call failed (RateLimitError), retry 2 in 8.0s
+Judge call failed (RateLimitError), retry 1 in 4.0s
+Judge call failed (RateLimitError), retry 3 in 16.0s
+Judge call failed (RateLimitError), retry 2 in 8.0s
+Judge call failed (RateLimitError), retry 4 in 32.0s
+Judge call failed (RateLimitError), retry 3 in 16.0s
+Judge call failed (RateLimitError), retry 5 in 64.0s
+Judge call failed (RateLimitError), retry 4 in 32.0s

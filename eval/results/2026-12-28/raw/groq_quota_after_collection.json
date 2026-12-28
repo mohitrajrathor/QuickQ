@@ -1,0 +1,27 @@
+{
+  "measured_at": "2026-12-28T06:42:35.754945Z",
+  "models": {
+    "openai/gpt-oss-120b": {
+      "status": 429,
+      "headers": {
+        "retry-after": "864",
+        "x-ratelimit-limit-requests": "100",
+        "x-ratelimit-remaining-requests": "0",
+        "x-ratelimit-reset-requests": "24h0m0s"
+      },
+      "body": "{\"error\":{\"message\":\"Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01kyn1vhweegm8nc03pk4ejp9y` service tier `on_demand` on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try again in 14m24s. Need more tokens? Upgrade to Dev Tier today at https://console.gr"
+    },
+    "openai/gpt-oss-20b": {
+      "status": 200,
+      "headers": {
+        "x-ratelimit-limit-requests": "100",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "23",
+        "x-ratelimit-remaining-tokens": "7927",
+        "x-ratelimit-reset-requests": "18h28m48s",
+        "x-ratelimit-reset-tokens": "547ms"
+      },
+      "body": null
+    }
+  }
+}
