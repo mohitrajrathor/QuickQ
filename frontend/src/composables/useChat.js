@@ -3,6 +3,9 @@ import { sendChat, ChatError } from '@/services/chat'
 import { getErrorMessage, retryAfterSeconds, formatWait } from '@/utils/errors'
 
 const MAX_HISTORY = 10
+// No new event for this long before the first token usually means Groq is exhausted and the
+// slow NVIDIA NIM backup (5-30s to first token) is answering.
+const SLOW_WAIT_MS = 4000
 let seq = 0
 const uid = () => `m${Date.now().toString(36)}${(seq++).toString(36)}`
 
@@ -39,6 +42,8 @@ export function useChat({ chatbotId, mode, onSent } = {}) {
       blocked: false,
       mode: unref(mode),
       model: null,
+      provider: null,
+      slowWait: false,
       fallback_used: false,
       latency_ms: null,
       error: '',
@@ -49,6 +54,17 @@ export function useChat({ chatbotId, mode, onSent } = {}) {
     const ac = new AbortController()
     controller.value = ac
     const started = performance.now()
+    let slowTimer = null
+    const stopSlowTimer = () => {
+      clearTimeout(slowTimer)
+      bot.slowWait = false
+    }
+    // Restarted on every step/sources event: only a silent gap before the first token counts as slow.
+    const armSlowTimer = () => {
+      stopSlowTimer()
+      if (!bot.content) slowTimer = setTimeout(() => { bot.slowWait = true }, SLOW_WAIT_MS)
+    }
+    armSlowTimer()
 
     try {
       await sendChat({
@@ -62,17 +78,21 @@ export function useChat({ chatbotId, mode, onSent } = {}) {
           switch (type) {
             case 'step':
               bot.steps.push(data)
+              armSlowTimer()
               break
             case 'sources':
               bot.sources = Array.isArray(data) ? data : []
+              armSlowTimer()
               break
             case 'token':
+              stopSlowTimer()
               bot.content += typeof data === 'string' ? data : data?.t ?? ''
               break
             case 'done':
               Object.assign(bot, {
                 mode: data?.mode ?? bot.mode,
                 model: data?.model ?? null,
+                provider: data?.provider ?? null,
                 fallback_used: !!data?.fallback_used,
                 latency_ms: data?.latency_ms ?? Math.round(performance.now() - started),
                 blocked: !!data?.blocked,
@@ -104,6 +124,7 @@ export function useChat({ chatbotId, mode, onSent } = {}) {
             : getErrorMessage(err, 'The assistant could not answer right now.')
       }
     } finally {
+      stopSlowTimer()
       controller.value = null
     }
   }

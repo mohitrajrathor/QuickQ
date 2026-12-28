@@ -67,6 +67,7 @@ function replayJson(json, onEvent) {
   onEvent('done', {
     mode: json.mode,
     model: json.model,
+    provider: json.provider,
     fallback_used: json.fallback_used,
     latency_ms: json.latency_ms,
     blocked: json.blocked,

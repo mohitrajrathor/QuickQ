@@ -54,7 +54,7 @@ const update = (v) => emit('request-change', props.field, v, revert)
         v-else-if="field.type === 'model'"
         :input-id="id"
         :model-value="value"
-        :options="GROQ_MODELS"
+        :options="field.options || GROQ_MODELS"
         option-label="label"
         option-value="value"
         editable

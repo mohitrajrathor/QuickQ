@@ -45,6 +45,10 @@ const modeItems = computed(() => [
   { key: 'standard', label: 'Standard RAG', icon: 'pi pi-search', value: kpis.value?.by_mode?.standard || 0 },
   { key: 'agentic', label: 'Agentic RAG', icon: 'pi pi-sitemap', value: kpis.value?.by_mode?.agentic || 0 },
 ])
+const providerItems = computed(() => [
+  { key: 'groq', label: 'Groq', icon: 'pi pi-bolt', value: kpis.value?.by_provider?.groq || 0 },
+  { key: 'nim', label: 'NVIDIA NIM (slow backup)', icon: 'pi pi-clock', value: kpis.value?.by_provider?.nim || 0 },
+])
 const channelItems = computed(() => [
   { key: 'web', label: 'Web widget', icon: 'pi pi-globe', value: kpis.value?.by_channel?.web || 0 },
   { key: 'api', label: 'API', icon: 'pi pi-code', value: kpis.value?.by_channel?.api || 0 },
@@ -127,8 +131,9 @@ onMounted(() => run())
         <EvalCard :evaluation="kpis?.latest_eval" :loading="loading" />
       </div>
 
-      <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <BreakdownCard title="By RAG mode" subtitle="Standard vs agentic retrieval" :items="modeItems" :loading="loading" />
+        <BreakdownCard title="By LLM provider" subtitle="Groq vs NIM last-resort tier" :items="providerItems" :loading="loading" />
         <BreakdownCard title="By channel" subtitle="Web widget vs API key" :items="channelItems" :loading="loading" />
         <TopChatbotsCard :items="kpis?.top_chatbots || []" :loading="loading" />
       </div>
