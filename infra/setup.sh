@@ -33,7 +33,8 @@ MIGRATE_JOB="quickq-migrate"
 
 RUNTIME_SA="${RUNTIME_SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 DEPLOYER_SA="${DEPLOYER_SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
-SECRETS=(quickq-secret-key quickq-database-url quickq-database-url-worker quickq-redis-url quickq-groq-api-key)
+SECRETS=(quickq-secret-key quickq-database-url quickq-database-url-worker quickq-redis-url quickq-groq-api-key
+  quickq-nim-api-key)
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 G=(--project "$PROJECT_ID" --quiet)
@@ -147,8 +148,9 @@ create_app_secrets() {
   if ! secret_has_version quickq-secret-key; then
     rand_hex 32 | tr -d '\n' | add_secret_value quickq-secret-key
   fi
-  # quickq-groq-api-key intentionally has no version until the key is added:
+  # quickq-groq-api-key / quickq-nim-api-key intentionally have no version until the keys are added:
   #   printf '%s' "$GROQ_API_KEY" | gcloud secrets versions add quickq-groq-api-key --data-file - --project $PROJECT_ID
+  #   printf '%s' "$NIM_API_KEY" | gcloud secrets versions add quickq-nim-api-key --data-file - --project $PROJECT_ID
 }
 
 grant_secret_access() {
