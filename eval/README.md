@@ -24,6 +24,8 @@ produced by these scripts against a running deployment and is stored here with t
   Judge LLM: NVIDIA NIM via `langchain-openai` by default (`EVAL_JUDGE_PROVIDER=nim`, `EVAL_NIM_JUDGE_MODEL`, default
   `qwen/qwen4-35b-a3b`, thinking disabled so it returns plain JSON), so judging never spends the Groq quota the chat
   needs. `EVAL_JUDGE_PROVIDER=groq` uses Groq via `langchain-groq` (`EVAL_JUDGE_MODEL`, default `qwen/qwen3.8-27b`).
+  `EVAL_JUDGE_PROVIDER=ollama` judges with a local model through Ollama's OpenAI-compatible API (thinking off via
+  `reasoning_effort=none`): no quota or network dependency, at the cost of a smaller judge.
   Results record `judge_provider` and `judge_model`.
   Embeddings for answer relevancy: the same local `BAAI/bge-small-en-v1.5` used for retrieval.
 - RAGAS scores cover **answerable** questions. The 4 unanswerable questions are scored with
@@ -84,7 +86,9 @@ minute; `EVAL_RPM=25` stays under it. With `EVAL_JUDGE_PROVIDER=groq` the chat m
 
 | Env var | Default | Meaning |
 | --- | --- | --- |
-| `EVAL_JUDGE_PROVIDER` | `nim` | `nim` (NVIDIA NIM via langchain-openai) or `groq` |
+| `EVAL_JUDGE_PROVIDER` | `nim` | `nim` (NVIDIA NIM via langchain-openai), `groq`, or `ollama` (local model, no quota) |
+| `EVAL_OLLAMA_JUDGE_MODEL` | `qwen3.5:9b-q4_K_M` | Local judge model (`EVAL_JUDGE_PROVIDER=ollama`) |
+| `EVAL_OLLAMA_BASE_URL` | `http://localhost:11434/v1` | Ollama OpenAI-compatible endpoint |
 | `EVAL_NIM_JUDGE_MODEL` | `qwen/qwen4-35b-a3b` | NIM judge model |
 | `EVAL_JUDGE_MODEL` | `qwen/qwen3.8-27b` | Groq judge model (`EVAL_JUDGE_PROVIDER=groq`) |
 | `EVAL_RPM` | 25 | Judge requests per minute |

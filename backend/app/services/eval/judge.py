@@ -1,6 +1,7 @@
 """Builds the real RAGAS metrics: judge LLM + local BGE embeddings.
 
-Judge: NVIDIA NIM through langchain-openai (EVAL_JUDGE_PROVIDER=nim, default) or Groq through
+Judge: NVIDIA NIM through langchain-openai (EVAL_JUDGE_PROVIDER=nim, default), a local Ollama model
+(EVAL_JUDGE_PROVIDER=ollama, OpenAI-compatible endpoint) or Groq through
 langchain-groq (EVAL_JUDGE_PROVIDER=groq). Imports of ragas / langchain happen inside functions so the
 API process does not pay their import cost unless an evaluation actually runs.
 """
@@ -83,8 +84,29 @@ def _nim_judge(cfg: EvalSettings):
     )
 
 
+def _ollama_judge(cfg: EvalSettings):
+    from langchain_openai import ChatOpenAI
+
+    # reasoning_effort="none" turns off qwen3.5 thinking on Ollama's OpenAI endpoint, so ragas gets plain JSON.
+    return ChatOpenAI(
+        model=cfg.OLLAMA_JUDGE_MODEL,
+        api_key="ollama",  # Ollama ignores the key but the client requires one
+        base_url=cfg.OLLAMA_BASE_URL,
+        temperature=cfg.JUDGE_TEMPERATURE,
+        max_tokens=cfg.JUDGE_MAX_TOKENS,
+        timeout=cfg.JUDGE_TIMEOUT_SECONDS,
+        max_retries=1,
+        rate_limiter=_rate_limiter(cfg),
+        reasoning_effort="none",
+    )
+
+
 def build_judge_llm(cfg: EvalSettings):
-    return _nim_judge(cfg) if cfg.JUDGE_PROVIDER == "nim" else _groq_judge(cfg)
+    if cfg.JUDGE_PROVIDER == "nim":
+        return _nim_judge(cfg)
+    if cfg.JUDGE_PROVIDER == "ollama":
+        return _ollama_judge(cfg)
+    return _groq_judge(cfg)
 
 
 def build_metrics(cfg: EvalSettings) -> dict:

@@ -60,6 +60,11 @@ def _ragas_group(bench: dict) -> dict:
     if n:
         description += f" ({n} answerable questions scored"
         description += f", judge {judge})" if judge else ")"
+    agentic_n = agentic.get("n_scored")
+    if n and agentic_n is not None and agentic_n < n:
+        # Partial run (judge quota ran out): say how many agentic answers were scored, never imply n is shared.
+        description += (f". Agentic: {agentic_n} of {n} scored (judge quota ran out), mostly single-hop,"
+                        " so it is not directly comparable to standard")
     if bench and not _all_metrics_scored(bench):
         description += ". Metrics shown as a dash were not measured in this run"
     return {"id": "ragas", "title": "Answer quality (RAGAS)", "description": description + ".", "metrics": metrics}

@@ -118,6 +118,7 @@ class RagasEvaluator:
         self.judge_model = self.config.judge_model
         self.cache = cache if cache is not None else ScoreCache(self.config.CACHE_DIR)
         self._metrics = metrics
+        self._rate_limit_streak = 0  # metrics in a row that failed on rate limits after all retries
         wanted = {m.strip() for m in self.config.METRICS.split(",") if m.strip()}
         unknown = wanted - set(METRIC_NAMES)
         if unknown:
@@ -144,11 +145,14 @@ class RagasEvaluator:
         cfg = self.config
         for attempt in range(cfg.MAX_RETRIES + 1):
             try:
-                return await call()
+                result = await call()
+                self._rate_limit_streak = 0
+                return result
             except JudgeQuotaExhaustedError:
                 raise
             except Exception as exc:  # judge/provider errors come from several SDKs
                 if attempt >= cfg.MAX_RETRIES or not _is_retryable(exc):
+                    self._note_final_failure(exc)
                     raise
                 wait = retry_after_seconds(exc) if is_rate_limit_error(exc) else None
                 if wait is not None and wait > cfg.MAX_RETRY_WAIT_SECONDS:
@@ -157,6 +161,17 @@ class RagasEvaluator:
                 logger.warning("Judge call failed (%s), retry %d in %.1fs", type(exc).__name__, attempt + 1, wait)
                 await asyncio.sleep(wait)
         raise RuntimeError("unreachable")
+
+    def _note_final_failure(self, exc: BaseException) -> None:
+        """Stop the run when bare 429s keep exhausting every retry (quota spent, no Retry-After given)."""
+        if not is_rate_limit_error(exc):
+            self._rate_limit_streak = 0
+            return
+        self._rate_limit_streak += 1
+        if self._rate_limit_streak >= self.config.MAX_CONSECUTIVE_RATE_LIMIT_FAILURES:
+            raise JudgeQuotaExhaustedError(
+                0, f"{self._rate_limit_streak} metrics in a row rate-limited after all retries"
+            ) from exc
 
     def _skip_value(self, name: str, sample: EvalSample) -> tuple[bool, float | None, str | None]:
         """Decide metrics that cannot / need not call the judge. Returns (skip, value, reason)."""

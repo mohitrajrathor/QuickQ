@@ -159,6 +159,26 @@ async def test_score_many_stops_after_quota_and_keeps_cached_progress(tmp_path, 
     assert [r.scores["context_recall"] for r in results] == [0.7, 0.4, 0.4]
 
 
+async def test_bare_429s_on_every_retry_stop_the_run_instead_of_spinning(tmp_path, no_sleep):
+    """NIM-style spent quota: 429 with no Retry-After forever. Must stop after N metrics, not crawl through all."""
+    metrics = {name: FakeMetric(rate_limit_error()) for name in all_metrics()}
+    samples = [SAMPLE, EvalSample("Q2", "A2", ["ctx"], "GT2"), EvalSample("Q3", "A3", ["ctx"], "GT3")]
+    ev = evaluator(tmp_path, metrics, MAX_WORKERS=1, MAX_RETRIES=2, MAX_CONSECUTIVE_RATE_LIMIT_FAILURES=3)
+    with pytest.raises(JudgeQuotaExhaustedError):
+        await ev.score_many(samples)
+    calls = sum(m.calls for m in metrics.values())
+    assert calls == 3 * (2 + 1)  # 3 metrics x (1 try + 2 retries), then stop; later samples never start
+
+
+async def test_rate_limit_streak_resets_after_a_success(tmp_path, no_sleep):
+    metrics = all_metrics()
+    metrics["faithfulness"] = FakeMetric(rate_limit_error())
+    metrics["answer_relevancy"] = FakeMetric(rate_limit_error())
+    ev = evaluator(tmp_path, metrics, MAX_RETRIES=0, MAX_CONSECUTIVE_RATE_LIMIT_FAILURES=3)
+    result = await ev.score_sample(SAMPLE)  # 2 rate-limited metrics, then successes reset the streak
+    assert result.scores["faithfulness"] is None and result.scores["context_recall"] is not None
+
+
 async def test_skip_rules_without_contexts_or_reference(tmp_path):
     metrics = all_metrics()
     no_context = await evaluator(tmp_path, metrics).score_sample(EvalSample("Q", "A", [], "GT"))
@@ -221,6 +241,20 @@ def test_build_metrics_with_nim_judge_uses_chat_openai_on_nim(monkeypatch, tmp_p
     assert str(judge.openai_api_base).rstrip("/") == settings.NIM_BASE_URL.rstrip("/")
     assert judge.extra_body == {"chat_template_kwargs": {"enable_thinking": False}}
     assert judge.rate_limiter is not None and metrics["faithfulness"].llm.bypass_n is True
+
+
+def test_build_metrics_with_ollama_judge_targets_local_openai_endpoint(tmp_path):
+    from langchain_openai import ChatOpenAI
+
+    from app.services.eval.judge import build_metrics
+
+    cfg = config(tmp_path, JUDGE_PROVIDER="ollama", OLLAMA_JUDGE_MODEL="qwen3.5:4b")
+    assert cfg.judge_model == "qwen3.5:4b"
+    judge = build_metrics(cfg)["faithfulness"].llm.langchain_llm
+    assert isinstance(judge, ChatOpenAI)
+    assert judge.model_name == "qwen3.5:4b"
+    assert str(judge.openai_api_base).rstrip("/") == "http://localhost:11434/v1"
+    assert judge.reasoning_effort == "none"
 
 
 def test_build_metrics_uses_real_ragas_classes_and_groq_judge(monkeypatch, tmp_path):
