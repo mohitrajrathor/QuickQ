@@ -137,6 +137,28 @@ def test_summary_metrics():
     assert s["single_hop"]["faithfulness"] == 1.0 and s["multi_hop"]["n"] == 1
 
 
+def test_summary_splits_quality_and_latency_by_serving_tier():
+    good = {"faithfulness": 1.0, "answer_relevancy": 0.8, "context_precision": 0.9, "context_recall": 1.0}
+    half = {"faithfulness": 0.5, "answer_relevancy": 0.6, "context_precision": 0.7, "context_recall": 0.5}
+    primary = _record("q1", "single_hop", "A [1].", 1000, good) | {"model": "openai/gpt-oss-120b", "provider": "groq"}
+    small = _record("q2", "single_hop", "B [1].", 1500, half) | {"model": "openai/gpt-oss-20b", "provider": "groq",
+                                                                   "fallback_used": True}
+    nim = _record("q3", "multi_hop", "C [1].", 9000, half) | {"model": "qwen/qwen4-35b-a3b", "provider": "nim",
+                                                                "fallback_used": True}
+    meta = {"measured_at": "2026-12-28T10:00:00Z", "n_questions": 3, "question_types": {}, "api_host": "h",
+            "chatbot_id": "bot", "judge_model": "qwen/qwen4-35b-a3b", "judge_provider": "nim",
+            "primary_model": "openai/gpt-oss-120b"}
+    report = run_benchmark.build_report({"standard": [primary, small, nim]}, meta)
+    s = report["variants"]["standard"]
+    assert s["provider_mix"] == {"primary": 1, "groq_fallback": 1, "nim": 1}
+    assert s["primary_only"]["faithfulness"] == 1.0 and s["primary_only"]["n"] == 1
+    assert s["tiers"]["nim"]["p50_ms"] == 9000.0 and s["tiers"]["nim"]["models"] == ["qwen/qwen4-35b-a3b"]
+    assert s["faithfulness"] == round((1.0 + 0.5 + 0.5) / 3, 4)  # overall still covers every tier
+    markdown = run_benchmark.render_markdown(report)
+    assert "(nim)" in markdown and "| standard | nim | qwen/qwen4-35b-a3b | 1 |" in markdown
+    assert run_benchmark.frontend_metrics(report)["judge_provider"] == "nim"
+
+
 def test_outputs_written_for_frontend(tmp_path):
     report = _report()
     run_dir = run_benchmark.write_outputs(report, tmp_path, publish=True)

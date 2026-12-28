@@ -188,13 +188,39 @@ def test_aggregate_ignores_missing_scores():
     assert summary["context_recall"] is None
 
 
-def test_build_metrics_requires_groq_key(monkeypatch, tmp_path):
+@pytest.mark.parametrize("provider,key", [("groq", "GROQ_API_KEY"), ("nim", "NIM_API_KEY")])
+def test_build_metrics_requires_the_judge_providers_key(monkeypatch, tmp_path, provider, key):
     from app.core.config import settings
     from app.services.eval.judge import JudgeNotConfiguredError, build_metrics
 
-    monkeypatch.setattr(settings, "GROQ_API_KEY", "")
+    monkeypatch.setattr(settings, key, "")
     with pytest.raises(JudgeNotConfiguredError):
-        build_metrics(config(tmp_path))
+        build_metrics(config(tmp_path, JUDGE_PROVIDER=provider))
+
+
+def test_judge_defaults_to_nim_and_resolves_model_per_provider(tmp_path):
+    assert config(tmp_path).JUDGE_PROVIDER == "nim"
+    assert config(tmp_path).judge_model == "qwen/qwen4-35b-a3b"
+    groq_cfg = config(tmp_path, JUDGE_PROVIDER="groq", JUDGE_MODEL="qwen/qwen3.8-27b")
+    assert groq_cfg.judge_model == "qwen/qwen3.8-27b"
+    ev = RagasEvaluator(metrics={}, cache=ScoreCache(None), config=groq_cfg)
+    assert (ev.judge_provider, ev.judge_model) == ("groq", "qwen/qwen3.8-27b")
+
+
+def test_build_metrics_with_nim_judge_uses_chat_openai_on_nim(monkeypatch, tmp_path):
+    from langchain_openai import ChatOpenAI
+
+    from app.core.config import settings
+    from app.services.eval.judge import build_metrics
+
+    monkeypatch.setattr(settings, "NIM_API_KEY", "nvapi-test-not-a-real-key")
+    metrics = build_metrics(config(tmp_path, JUDGE_PROVIDER="nim", RPM=30))
+    judge = metrics["faithfulness"].llm.langchain_llm
+    assert isinstance(judge, ChatOpenAI)
+    assert judge.model_name == "qwen/qwen4-35b-a3b"
+    assert str(judge.openai_api_base).rstrip("/") == settings.NIM_BASE_URL.rstrip("/")
+    assert judge.extra_body == {"chat_template_kwargs": {"enable_thinking": False}}
+    assert judge.rate_limiter is not None and metrics["faithfulness"].llm.bypass_n is True
 
 
 def test_build_metrics_uses_real_ragas_classes_and_groq_judge(monkeypatch, tmp_path):
@@ -205,7 +231,8 @@ def test_build_metrics_uses_real_ragas_classes_and_groq_judge(monkeypatch, tmp_p
     from app.services.eval.judge import build_metrics
 
     monkeypatch.setattr(settings, "GROQ_API_KEY", "gsk_test_not_a_real_key")
-    metrics = build_metrics(config(tmp_path, JUDGE_MODEL="openai/gpt-oss-120b", ANSWER_RELEVANCY_STRICTNESS=1))
+    metrics = build_metrics(config(tmp_path, JUDGE_PROVIDER="groq", JUDGE_MODEL="openai/gpt-oss-120b",
+                                   ANSWER_RELEVANCY_STRICTNESS=1))
     assert isinstance(metrics["faithfulness"], Faithfulness)
     assert isinstance(metrics["answer_relevancy"], ResponseRelevancy)
     assert isinstance(metrics["context_precision"], LLMContextPrecisionWithReference)

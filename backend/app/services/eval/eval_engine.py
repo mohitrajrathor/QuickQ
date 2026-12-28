@@ -1,9 +1,10 @@
 """Real RAGAS scoring for question / answer / contexts / reference samples.
 
 Metrics: faithfulness, answer_relevancy (ragas ResponseRelevancy), context_precision
-(LLMContextPrecisionWithReference) and context_recall (LLMContextRecall), judged by a Groq model.
+(LLMContextPrecisionWithReference) and context_recall (LLMContextRecall), judged by an NVIDIA NIM
+(default) or Groq model (EVAL_JUDGE_PROVIDER).
 
-Built for the Groq free tier: requests are throttled (EVAL_RPM), 429s are retried honoring
+Built for free tiers: requests are throttled (EVAL_RPM), 429s are retried honoring
 Retry-After, a very long Retry-After (daily quota) aborts with JudgeQuotaExhaustedError, and
 every metric score is cached on disk so a re-run resumes where the last one stopped.
 """
@@ -113,7 +114,8 @@ class RagasEvaluator:
     def __init__(self, metrics: dict[str, Any] | None = None, cache: ScoreCache | None = None,
                  config: EvalSettings | None = None):
         self.config = config or get_eval_settings()
-        self.judge_model = self.config.JUDGE_MODEL
+        self.judge_provider = self.config.JUDGE_PROVIDER
+        self.judge_model = self.config.judge_model
         self.cache = cache if cache is not None else ScoreCache(self.config.CACHE_DIR)
         self._metrics = metrics
         wanted = {m.strip() for m in self.config.METRICS.split(",") if m.strip()}

@@ -1,16 +1,20 @@
-"""Settings for the RAGAS judge. Read from env vars prefixed with EVAL_ (e.g. EVAL_JUDGE_MODEL).
+"""Settings for the RAGAS judge. Read from env vars prefixed with EVAL_ (e.g. EVAL_JUDGE_PROVIDER).
 
 Kept separate from app.core.config so the eval stack can be tuned without touching the API config.
-The defaults are sized for the Groq free tier (~30 requests per minute per model).
+Default judge: NVIDIA NIM (latency does not matter for judging, and it keeps the small Groq daily quota
+for chat). The throttle defaults stay under both the NIM free tier (~40 RPM) and Groq (~30 RPM per model).
 """
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class EvalSettings(BaseSettings):
-    JUDGE_MODEL: str = Field(default="qwen/qwen3.8-27b")
+    JUDGE_PROVIDER: Literal["nim", "groq"] = Field(default="nim")
+    JUDGE_MODEL: str = Field(default="qwen/qwen3.8-27b")  # Groq judge model (JUDGE_PROVIDER=groq)
+    NIM_JUDGE_MODEL: str = Field(default="qwen/qwen4-35b-a3b")  # NIM judge model (JUDGE_PROVIDER=nim)
     JUDGE_TEMPERATURE: float = Field(default=0.0)
     JUDGE_MAX_TOKENS: int = Field(default=2048)
     JUDGE_TIMEOUT_SECONDS: float = Field(default=60.0)
@@ -25,6 +29,10 @@ class EvalSettings(BaseSettings):
     # context_recall). Lets a quota-limited run skip the costliest metric and resume it later from cache.
     METRICS: str = Field(default="faithfulness,answer_relevancy,context_precision,context_recall")
     MAX_QUESTIONS: int = Field(default=100, ge=1)  # per eval run uploaded through the API
+
+    @property
+    def judge_model(self) -> str:
+        return self.NIM_JUDGE_MODEL if self.JUDGE_PROVIDER == "nim" else self.JUDGE_MODEL
 
     model_config = SettingsConfigDict(
         env_prefix="EVAL_",

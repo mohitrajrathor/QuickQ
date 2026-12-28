@@ -54,6 +54,8 @@ def _ragas_group(bench: dict) -> dict:
     metrics.append(_metric("agentic_context_recall", "Context recall (agentic)", agentic.get("context_recall"), "score"))
     n = standard.get("n_scored") or bench.get("n_questions")
     judge = bench.get("judge_model")
+    if judge and bench.get("judge_provider") == "nim":
+        judge += " on NVIDIA NIM"
     description = "Scored with RAGAS on the QuickQ knowledge-base test set"
     if n:
         description += f" ({n} answerable questions scored"
