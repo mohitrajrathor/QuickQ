@@ -2,8 +2,9 @@
 
 Runs every question of the test set through the live chat API (local or deployed) in each
 requested variant, measures client-side wall-clock latency (includes network), scores the
-answerable questions with RAGAS (Groq judge, local BGE embeddings) and checks refusals on the
-unanswerable ones. Writes:
+answerable questions with RAGAS (NVIDIA NIM judge by default, local BGE embeddings) and checks
+refusals on the unanswerable ones. Every answer records the model and provider (groq | nim) that served
+it, and the summary reports quality per provider tier plus "primary-only" quality. Writes:
 
     eval/results/<timestamp>/results.json   every answer, context, latency and score
     eval/results/<timestamp>/summary.md     human-readable table
@@ -18,7 +19,9 @@ Run from backend/ so the backend's environment (ragas, langchain-groq, .env) is 
     uv run python ../eval/run_benchmark.py --api-url https://api.example.com --chatbot-id <id> \\
         --variants standard,agentic,standard_dense --admin-email you@x.com   # ADMIN_PASSWORD env
 
-Groq free tier: chat and judge share your key's per-model limits. Use --limit for a quick run,
+Daily chat budget: CHAT_DAILY_LIMIT_PER_IDENTITY (40) per API key / user / IP. --auth-variants runs the
+listed variants as a logged-in user (env BENCH_LOGIN_EMAIL / BENCH_LOGIN_PASSWORD), i.e. a separate identity.
+Groq free tier: chat (and the optional Groq judge) share per-model limits. Use --limit for a quick run,
 --skip-scoring to collect answers first, then --score-only <results.json> later; judge scores
 are cached under EVAL_CACHE_DIR so an interrupted scoring pass resumes for free.
 """
@@ -80,6 +83,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--chat-rpm", type=float, default=8.0,
                    help="Max chat requests per minute (keeps under API rate limit and Groq RPM)")
     p.add_argument("--timeout", type=float, default=120.0, help="Per chat request timeout (s)")
+    p.add_argument("--auth-variants", default="",
+                   help="Comma list of variants sent with a user Bearer token (own daily-quota identity); "
+                        "credentials from env BENCH_LOGIN_EMAIL / BENCH_LOGIN_PASSWORD")
+    p.add_argument("--primary-model", default="openai/gpt-oss-120b",
+                   help="Model counted as 'primary-served' in the primary-only quality breakdown")
     p.add_argument("--admin-email", default=os.getenv("ADMIN_EMAIL"),
                    help="Admin account for variants that change platform settings (password: env ADMIN_PASSWORD)")
     p.add_argument("--skip-scoring", action="store_true", help="Collect answers only; score later with --score-only")
@@ -122,6 +130,7 @@ async def ask(client: httpx.AsyncClient, target: ChatTarget, question: str, mode
             "sources": [s.get("source") for s in data.get("sources", [])],
             "mode": data.get("mode"),
             "model": data.get("model"),
+            "provider": data.get("provider"),
             "fallback_used": bool(data.get("fallback_used")),
             "blocked": bool(data.get("blocked")),
             "steps": len(data.get("steps", [])),
@@ -130,17 +139,28 @@ async def ask(client: httpx.AsyncClient, target: ChatTarget, question: str, mode
     return {"ok": False, "error": "rate limited too many times", "rate_limited": rate_limited}
 
 
+async def user_token(client: httpx.AsyncClient, api_url: str) -> str:
+    email, password = os.getenv("BENCH_LOGIN_EMAIL"), os.getenv("BENCH_LOGIN_PASSWORD")
+    if not email or not password:
+        raise SystemExit("BENCH_LOGIN_EMAIL and BENCH_LOGIN_PASSWORD env vars are required for --auth-variants")
+    response = await client.post(f"{api_url}/api/v1/auth/login", json={"email": email, "password": password})
+    response.raise_for_status()
+    return response.json()["access_token"]
+
+
 async def collect_variant(target: ChatTarget, questions: list[dict], mode: str, rpm: float,
                           timeout: float) -> list[dict]:
     pacer = Pacer(rpm)
     records = []
     async with httpx.AsyncClient(timeout=timeout) as client:
         for index, item in enumerate(questions, 1):
+            if target.bearer and index % 10 == 1:  # access tokens expire after 30 min: refresh regularly
+                target.bearer = await user_token(client, target.api_url.rstrip("/"))
             result = await ask(client, target, item["question"], mode, pacer)
             records.append({**item, **result})
             status = "ok" if result["ok"] else f"ERROR {result.get('status_code', '')} {result.get('error', '')[:80]}"
-            print(f"  [{mode}] {index}/{len(questions)} {item['id']} {result.get('wall_ms', '-')} ms {status}",
-                  flush=True)
+            print(f"  [{mode}] {index}/{len(questions)} {item['id']} {result.get('wall_ms', '-')} ms "
+                  f"{result.get('provider') or '-'}:{result.get('model') or '-'} {status}", flush=True)
     return records
 
 
@@ -188,13 +208,21 @@ async def collect_all(args: argparse.Namespace, questions: list[dict], variants:
                     await put_settings(admin, api_url, token, _restorable(original))
                     dirty = False
                     await asyncio.sleep(SETTINGS_CACHE_WAIT_SECONDS)
-                print(f"Variant {name} (mode={mode}) - {len(questions)} questions", flush=True)
-                collected[name] = await collect_variant(target, questions, mode, args.chat_rpm, args.timeout)
+                auth = name in _csv(args.auth_variants)
+                variant_target = ChatTarget(api_url=target.api_url, chatbot_id=target.chatbot_id,
+                                            api_key=target.api_key, bearer="pending" if auth else None)
+                print(f"Variant {name} (mode={mode}, identity={'user' if auth else 'api-key/ip'}) - "
+                      f"{len(questions)} questions", flush=True)
+                collected[name] = await collect_variant(variant_target, questions, mode, args.chat_rpm, args.timeout)
         finally:
             if dirty:
                 await put_settings(admin, api_url, token, _restorable(original))
                 print("Restored original platform settings", flush=True)
     return collected
+
+
+def _csv(value: str) -> list[str]:
+    return [v.strip() for v in (value or "").split(",") if v.strip()]
 
 
 def _restorable(settings: dict) -> dict:
@@ -227,11 +255,13 @@ async def score_records(records: list[dict]) -> dict:
     def _attach(index: int, score) -> None:
         targets[index]["scores"] = {**targets[index].get("scores", {}), **score.scores}
         targets[index]["judge_model"] = evaluator.judge_model
+        targets[index]["judge_provider"] = evaluator.judge_provider
         if score.errors:
             targets[index]["score_errors"] = score.errors
         print(f"  scored {targets[index]['id']}: {score.scores}", flush=True)
 
-    meta = {"judge_model": evaluator.judge_model, "ragas_version": engine.ragas_version(), "complete": True,
+    meta = {"judge_model": evaluator.judge_model, "judge_provider": evaluator.judge_provider,
+            "ragas_version": engine.ragas_version(), "complete": True,
             "metrics_scored": list(evaluator.metric_names)}
     try:
         await evaluator.score_many(samples, on_result=_attach)
@@ -243,7 +273,40 @@ async def score_records(records: list[dict]) -> dict:
 
 # ----------------------------------------------------------------------------- summary
 
-def summarize_variant(records: list[dict]) -> dict:
+def _tier(record: dict, primary_model: str) -> str:
+    """'primary' (Groq primary model), 'groq_fallback', 'nim', or 'unknown' (no LLM answer / blocked)."""
+    if record.get("provider") == "nim":
+        return "nim"
+    if not record.get("model"):
+        return "unknown"
+    if record["model"] == primary_model and not record.get("fallback_used"):
+        return "primary"
+    return "groq_fallback"
+
+
+def _quality(scored: list[dict]) -> dict:
+    return {m: mean([r["scores"].get(m) for r in scored]) for m in METRICS} | {"n": len(scored)}
+
+
+def summarize_tiers(ok: list[dict], scored: list[dict], primary_model: str) -> dict:
+    """Per serving tier: answer count, latency and RAGAS quality."""
+    tiers = {}
+    for tier in ("primary", "groq_fallback", "nim", "unknown"):
+        rows = [r for r in ok if _tier(r, primary_model) == tier]
+        if not rows:
+            continue
+        tier_scored = [r for r in scored if _tier(r, primary_model) == tier]
+        tiers[tier] = {
+            "n_answers": len(rows),
+            "models": sorted({r.get("model") or "-" for r in rows}),
+            "p50_ms": percentile([r["wall_ms"] for r in rows], 50),
+            "p95_ms": percentile([r["wall_ms"] for r in rows], 95),
+            "quality": _quality(tier_scored),
+        }
+    return tiers
+
+
+def summarize_variant(records: list[dict], primary_model: str = "openai/gpt-oss-120b") -> dict:
     ok = [r for r in records if r.get("ok")]
     answerable = [r for r in ok if r["type"] != "unanswerable"]
     unanswerable = [r for r in ok if r["type"] == "unanswerable"]
@@ -266,8 +329,10 @@ def summarize_variant(records: list[dict]) -> dict:
     for metric in METRICS:
         summary[metric] = mean([r["scores"].get(metric) for r in scored])
     for qtype in ("single_hop", "multi_hop"):
-        subset = [r for r in scored if r["type"] == qtype]
-        summary[qtype] = {m: mean([r["scores"].get(m) for r in subset]) for m in METRICS} | {"n": len(subset)}
+        summary[qtype] = _quality([r for r in scored if r["type"] == qtype])
+    summary["tiers"] = summarize_tiers(ok, scored, primary_model)
+    summary["provider_mix"] = {tier: t["n_answers"] for tier, t in summary["tiers"].items()}
+    summary["primary_only"] = summary["tiers"].get("primary", {}).get("quality") or _quality([])
     return summary
 
 
@@ -295,7 +360,7 @@ def render_markdown(report: dict) -> str:
         f"# QuickQ benchmark - {meta['measured_at']}",
         "",
         f"- Questions: {meta['n_questions']} ({meta['question_types']})",
-        f"- Judge: `{meta.get('judge_model')}` via ragas {meta.get('ragas_version')}"
+        f"- Judge: `{meta.get('judge_model')}` ({meta.get('judge_provider') or 'groq'}) via ragas {meta.get('ragas_version')}"
         f"{'' if meta.get('scoring_complete', True) else ' (PARTIAL: judge quota ran out or metrics skipped)'}",
         f"- Target: `{meta['api_host']}`, chatbot `{meta['chatbot_id']}`",
         "- Latency is client-side wall clock (includes network). RAGAS scores cover answerable questions only;",
@@ -310,16 +375,28 @@ def render_markdown(report: dict) -> str:
                      f"{_fmt(sh['context_recall'])} (n={sh['n']}); multi-hop faithfulness "
                      f"{_fmt(mh['faithfulness'])} / recall {_fmt(mh['context_recall'])} (n={mh['n']}); "
                      f"fallback rate {_fmt(s['fallback_rate'])}; avg agent steps {_fmt(s['avg_steps'])}")
+    lines += ["", "## By serving tier", "",
+              "| Variant | Tier | Models | Answers | p50 ms | p95 ms | Scored n | Faithfulness | Answer relevancy "
+              "| Context precision | Context recall |",
+              "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for name, s in report["variants"].items():
+        for tier, t in s.get("tiers", {}).items():
+            q = t["quality"]
+            lines.append(f"| {name} | {tier} | {', '.join(t['models'])} | {t['n_answers']} | {_fmt(t['p50_ms'])} | "
+                         f"{_fmt(t['p95_ms'])} | {q['n']} | {_fmt(q['faithfulness'])} | {_fmt(q['answer_relevancy'])} | "
+                         f"{_fmt(q['context_precision'])} | {_fmt(q['context_recall'])} |")
     return "\n".join(lines) + "\n"
 
 
 def frontend_metrics(report: dict) -> dict:
     meta = report["meta"]
-    keys = (*METRICS, "p50_ms", "p95_ms", "refusal_accuracy_on_unanswerable", "n_scored")
+    keys = (*METRICS, "p50_ms", "p95_ms", "refusal_accuracy_on_unanswerable", "n_scored", "provider_mix",
+            "primary_only")
     return {
         "measured_at": meta["measured_at"],
         "n_questions": meta["n_questions"],
         "judge_model": meta.get("judge_model"),
+        "judge_provider": meta.get("judge_provider"),
         "ragas_version": meta.get("ragas_version"),
         "scoring_complete": meta.get("scoring_complete", True),
         "metrics_scored": meta.get("metrics_scored"),
@@ -329,7 +406,8 @@ def frontend_metrics(report: dict) -> dict:
 
 
 def build_report(collected: dict[str, list], meta: dict) -> dict:
-    return {"meta": meta, "variants": {name: summarize_variant(recs) for name, recs in collected.items()},
+    primary = meta.get("primary_model") or "openai/gpt-oss-120b"
+    return {"meta": meta, "variants": {name: summarize_variant(recs, primary) for name, recs in collected.items()},
             "records": collected}
 
 
@@ -418,13 +496,16 @@ async def run(args: argparse.Namespace) -> None:
             "chatbot_id": args.chatbot_id,
             "testset": args.testset.name,
             "question_ids": [q["id"] for q in questions],
+            "primary_model": args.primary_model,
+            "auth_variants": _csv(args.auth_variants),
         }
     if not args.skip_scoring:
         judge_complete = True  # recomputed on every scoring pass (a resumed run can complete)
         for name, records in collected.items():
             print(f"Scoring {name} ...", flush=True)
             judge = await score_records(records)
-            meta.update(judge_model=judge["judge_model"], ragas_version=judge["ragas_version"],
+            meta.update(judge_model=judge["judge_model"], judge_provider=judge["judge_provider"],
+                        ragas_version=judge["ragas_version"],
                         metrics_scored=judge["metrics_scored"])
             judge_complete = judge_complete and judge["complete"]
         # Complete only when the judge finished AND every RAGAS metric was scored.

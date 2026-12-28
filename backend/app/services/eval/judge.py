@@ -1,7 +1,8 @@
-"""Builds the real RAGAS metrics: Groq judge LLM (langchain-groq) + local BGE embeddings.
+"""Builds the real RAGAS metrics: judge LLM + local BGE embeddings.
 
-Imports of ragas / langchain-groq happen inside functions so the API process does not pay
-their import cost unless an evaluation actually runs.
+Judge: NVIDIA NIM through langchain-openai (EVAL_JUDGE_PROVIDER=nim, default) or Groq through
+langchain-groq (EVAL_JUDGE_PROVIDER=groq). Imports of ragas / langchain happen inside functions so the
+API process does not pay their import cost unless an evaluation actually runs.
 """
 import os
 import warnings
@@ -16,7 +17,7 @@ os.environ.setdefault("RAGAS_DO_NOT_TRACK", "true")
 
 
 class JudgeNotConfiguredError(RuntimeError):
-    """Raised when an evaluation is requested but no GROQ_API_KEY is set."""
+    """Raised when an evaluation is requested but the judge provider has no API key."""
 
 
 class LocalBgeEmbeddings(Embeddings):
@@ -40,18 +41,17 @@ class LocalBgeEmbeddings(Embeddings):
         return self._encode([text])[0]
 
 
-def build_judge_llm(cfg: EvalSettings):
-    if not settings.GROQ_API_KEY:
-        raise JudgeNotConfiguredError("GROQ_API_KEY is not set; the RAGAS judge needs a Groq key")
-
+def _rate_limiter(cfg: EvalSettings):
     from langchain_core.rate_limiters import InMemoryRateLimiter
+
+    return InMemoryRateLimiter(requests_per_second=cfg.RPM / 60.0, check_every_n_seconds=0.2, max_bucket_size=1)
+
+
+def _groq_judge(cfg: EvalSettings):
+    if not settings.GROQ_API_KEY:
+        raise JudgeNotConfiguredError("GROQ_API_KEY is not set; the Groq RAGAS judge needs a Groq key")
     from langchain_groq import ChatGroq
 
-    limiter = InMemoryRateLimiter(
-        requests_per_second=cfg.RPM / 60.0,
-        check_every_n_seconds=0.2,
-        max_bucket_size=1,
-    )
     return ChatGroq(
         model=cfg.JUDGE_MODEL,
         api_key=settings.GROQ_API_KEY,
@@ -59,15 +59,39 @@ def build_judge_llm(cfg: EvalSettings):
         max_tokens=cfg.JUDGE_MAX_TOKENS,
         timeout=cfg.JUDGE_TIMEOUT_SECONDS,
         max_retries=1,  # the engine does its own Retry-After aware retries
-        rate_limiter=limiter,
+        rate_limiter=_rate_limiter(cfg),
     )
+
+
+def _nim_judge(cfg: EvalSettings):
+    if not settings.NIM_API_KEY:
+        raise JudgeNotConfiguredError("NIM_API_KEY is not set; the NIM RAGAS judge needs an NVIDIA NIM key")
+    from langchain_openai import ChatOpenAI
+
+    # Thinking off: qwen reasoning tokens would eat JUDGE_MAX_TOKENS; ragas wants plain JSON.
+    extra_body = {"chat_template_kwargs": {"enable_thinking": False}} if settings.NIM_DISABLE_THINKING else None
+    return ChatOpenAI(
+        model=cfg.NIM_JUDGE_MODEL,
+        api_key=settings.NIM_API_KEY,
+        base_url=settings.NIM_BASE_URL,
+        temperature=cfg.JUDGE_TEMPERATURE,
+        max_tokens=cfg.JUDGE_MAX_TOKENS,
+        timeout=cfg.JUDGE_TIMEOUT_SECONDS,
+        max_retries=1,
+        rate_limiter=_rate_limiter(cfg),
+        extra_body=extra_body,
+    )
+
+
+def build_judge_llm(cfg: EvalSettings):
+    return _nim_judge(cfg) if cfg.JUDGE_PROVIDER == "nim" else _groq_judge(cfg)
 
 
 def build_metrics(cfg: EvalSettings) -> dict:
     """Return {metric_name: ragas metric instance} for the four core RAGAS metrics."""
     with warnings.catch_warnings():
         # ragas 0.4 marks the LangChain wrappers as deprecated in favour of llm_factory;
-        # they remain the supported path for LangChain chat models such as ChatGroq.
+        # they remain the supported path for LangChain chat models such as ChatGroq / ChatOpenAI.
         warnings.simplefilter("ignore", DeprecationWarning)
         from ragas.embeddings import LangchainEmbeddingsWrapper
         from ragas.llms import LangchainLLMWrapper
@@ -78,7 +102,7 @@ def build_metrics(cfg: EvalSettings) -> dict:
             ResponseRelevancy,
         )
 
-        # bypass_n: Groq rejects n > 1, so ragas issues one request per generation instead.
+        # bypass_n: Groq (and some NIM models) reject n > 1, so ragas issues one request per generation.
         llm = LangchainLLMWrapper(build_judge_llm(cfg), bypass_n=True)
         embeddings = LangchainEmbeddingsWrapper(LocalBgeEmbeddings())
         return {
