@@ -62,6 +62,7 @@ function onClick(e) {
           <span class="h-1.5 w-1.5 animate-bounce rounded-full bg-muted" />
           <span class="h-1.5 w-1.5 animate-bounce rounded-full bg-muted [animation-delay:150ms]" />
           <span class="h-1.5 w-1.5 animate-bounce rounded-full bg-muted [animation-delay:300ms]" />
+          <span v-if="m.slowWait" role="status" class="ml-2 text-xs text-muted">Primary models are busy - using a slower backup model...</span>
         </div>
         <!-- eslint-disable-next-line vue/no-v-html -- sanitized with DOMPurify -->
         <div v-else class="qq-prose" :class="{ 'qq-caret': streaming }" v-html="html" @click="onClick" />
@@ -71,6 +72,11 @@ function onClick(e) {
 
       <div v-if="!streaming && m.status !== 'welcome'" class="mt-1 flex h-7 items-center gap-1 text-xs text-muted">
         <CopyButton v-if="m.content && !isProblem" :text="m.content" label="Copy answer" />
+        <span
+          v-if="m.provider === 'nim' && !m.blocked"
+          class="rounded bg-subtle px-1.5 py-0.5 text-[0.7rem] font-medium text-muted"
+          v-tooltip.top="'Groq was busy, so a slower NVIDIA NIM backup model answered'"
+        >slow fallback</span>
         <button
           v-if="isLast && !m.blocked"
           type="button"

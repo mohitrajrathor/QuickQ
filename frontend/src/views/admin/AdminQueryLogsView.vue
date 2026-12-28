@@ -97,7 +97,8 @@ onMounted(table.load)
           <template #body="{ data }">
             <div class="flex items-center gap-1.5">
               <span class="font-mono text-xs text-fg-2">{{ data.model || '—' }}</span>
-              <Tag v-if="data.fallback_used" value="Fallback" severity="warn" icon="pi pi-sync" v-tooltip.top="'Primary model failed; answered by fallback model'" />
+              <Tag v-if="data.provider === 'nim'" value="NIM" severity="danger" icon="pi pi-clock" v-tooltip.top="'Both Groq models failed; answered by the slow NVIDIA NIM backup'" />
+              <Tag v-else-if="data.fallback_used" value="Fallback" severity="warn" icon="pi pi-sync" v-tooltip.top="'Primary model failed; answered by fallback model'" />
             </div>
           </template>
         </Column>

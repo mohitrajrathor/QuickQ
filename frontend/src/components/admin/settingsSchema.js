@@ -7,17 +7,22 @@ export const GROQ_MODELS = [
   { label: 'qwen/qwen3.8-27b', value: 'qwen/qwen3.8-27b' },
 ]
 
+// NVIDIA NIM models verified for chat + tool calling (others timed out or 404ed).
+export const NIM_MODELS = [{ label: 'qwen/qwen4-35b-a3b', value: 'qwen/qwen4-35b-a3b' }]
+
 export const SETTINGS_SECTIONS = [
   {
     id: 'llm',
     title: 'LLM',
     icon: 'pi pi-sparkles',
-    description: 'Groq models used to generate answers.',
+    description: 'Groq models used to generate answers, with NVIDIA NIM as a slow last resort.',
     fields: [
       { key: 'llm_primary_model', type: 'model', label: 'Primary model', help: 'Used for every answer unless it fails or times out.' },
       { key: 'llm_fallback_model', type: 'model', label: 'Fallback model', help: 'Smaller, faster model used when the primary is unavailable.' },
       { key: 'fallback_enabled', type: 'toggle', label: 'Automatic fallback', help: 'Retry with the fallback model on primary errors, timeouts or rate limits.',
         danger: { when: false, header: 'Disable LLM fallback?', message: 'If the primary model fails or is rate limited, users will see errors instead of a fallback answer.' } },
+      { key: 'nim_fallback_enabled', type: 'toggle', label: 'NVIDIA NIM backup', help: 'Slow (5-30s); used only when both Groq models fail. Requires automatic fallback.' },
+      { key: 'nim_model', type: 'model', label: 'NIM backup model', options: NIM_MODELS, help: 'Slow (5-30s); used only when both Groq models fail.' },
     ],
   },
   {

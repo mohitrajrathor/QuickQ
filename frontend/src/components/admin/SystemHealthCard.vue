@@ -14,6 +14,7 @@ const SERVICES = [
   { key: 'redis', label: 'Redis', icon: 'pi pi-bolt' },
   { key: 'worker', label: 'Worker', icon: 'pi pi-cog' },
   { key: 'llm', label: 'LLM (Groq)', icon: 'pi pi-sparkles' },
+  { key: 'nim', label: 'LLM backup (NVIDIA NIM)', icon: 'pi pi-clock' },
 ]
 const STATES = {
   ok: { text: 'Operational', cls: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400', icon: 'pi pi-check-circle' },
@@ -31,7 +32,7 @@ const allOk = computed(() => !!props.system && SERVICES.every((s) => props.syste
 <template>
   <AdminCard title="System health" :subtitle="allOk ? 'All systems operational' : 'Live dependency status'">
     <div v-if="loading" class="space-y-3">
-      <Skeleton v-for="n in 4" :key="n" height="1.75rem" />
+      <Skeleton v-for="n in 5" :key="n" height="1.75rem" />
     </div>
     <p v-else-if="error" role="alert" class="flex items-center gap-2 text-sm text-red-700 dark:text-red-400">
       <i class="pi pi-times-circle" aria-hidden="true" /> {{ error }}
