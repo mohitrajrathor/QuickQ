@@ -96,6 +96,17 @@ async def test_ask_retries_429_with_retry_after(no_sleep):
     assert no_sleep == [3.0]
 
 
+async def test_ask_stops_on_daily_limit_instead_of_sleeping_until_midnight(no_sleep):
+    def handler(request):
+        return httpx.Response(429, headers={"retry-after": "40000"}, json={"detail": "Daily chat limit reached"})
+
+    target = bench_common.ChatTarget(api_url="http://t", chatbot_id="b")
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        result = await run_benchmark.ask(client, target, "q", "standard", bench_common.Pacer(0))
+    assert result["ok"] is False and result["status_code"] == 429 and "daily limit" in result["error"]
+    assert no_sleep == []
+
+
 def test_api_key_target_uses_header_and_endpoint():
     target = bench_common.ChatTarget(api_url="https://api.x/", chatbot_id="b", api_key="sk_live")
     assert target.url == "https://api.x/api/v1/chat/b"

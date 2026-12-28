@@ -62,7 +62,8 @@ VARIANTS: dict[str, tuple[str, dict | None]] = {
 # Conservative primary-model (gpt-oss-120b) calls per question: standard = 1 answer call;
 # agentic = up to agentic_max_steps tool-calling turns + the answer (measured avg 4.4 steps/question).
 PRIMARY_CALLS_PER_QUESTION = {"standard": 1, "agentic": 5}
-SETTINGS_CACHE_WAIT_SECONDS = 32  # platform settings are cached ~30s per API process
+SETTINGS_CACHE_WAIT_SECONDS = 32
+MAX_429_WAIT_SECONDS = 120  # longer Retry-After = per-identity daily chat limit, not the per-minute window  # platform settings are cached ~30s per API process
 METRICS = ("faithfulness", "answer_relevancy", "context_precision", "context_recall")
 
 
@@ -115,7 +116,11 @@ async def ask(client: httpx.AsyncClient, target: ChatTarget, question: str, mode
         wall_ms = round((time.perf_counter() - started) * 1000, 1)
         if response.status_code == 429:
             rate_limited += 1
-            await asyncio.sleep(retry_after(response))
+            wait = retry_after(response)
+            if wait > MAX_429_WAIT_SECONDS:  # daily chat budget spent: waiting until 00:00 UTC is not useful
+                return {"ok": False, "status_code": 429, "error": f"daily limit: {response.text[:200]}",
+                        "wall_ms": wall_ms, "rate_limited": rate_limited}
+            await asyncio.sleep(wait)
             continue
         if response.status_code != 200:
             return {"ok": False, "status_code": response.status_code, "error": response.text[:300],
