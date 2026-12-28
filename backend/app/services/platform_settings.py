@@ -29,6 +29,9 @@ class PlatformSettings(BaseModel):
     llm_primary_model: str = Field(default=settings.GROQ_PRIMARY_MODEL, pattern=_MODEL_NAME_PATTERN)
     llm_fallback_model: str = Field(default=settings.GROQ_FALLBACK_MODEL, pattern=_MODEL_NAME_PATTERN)
     fallback_enabled: bool = True
+    # Slow (5-30s) NVIDIA NIM tier, tried only after both Groq models fail.
+    nim_fallback_enabled: bool = True
+    nim_model: str = Field(default=settings.NIM_MODEL, pattern=_MODEL_NAME_PATTERN)
     rate_limit_per_minute: int = Field(default=settings.RATE_LIMIT_PER_MINUTE, ge=1, le=10000)
     guardrails_enabled: bool = True
     toxicity_threshold: float = Field(default=settings.GUARDRAILS_THRESHOLD, ge=0.05, le=1.0)
@@ -52,6 +55,8 @@ class PlatformSettingsUpdate(BaseModel):
     llm_primary_model: str | None = Field(default=None, pattern=_MODEL_NAME_PATTERN)
     llm_fallback_model: str | None = Field(default=None, pattern=_MODEL_NAME_PATTERN)
     fallback_enabled: bool | None = None
+    nim_fallback_enabled: bool | None = None
+    nim_model: str | None = Field(default=None, pattern=_MODEL_NAME_PATTERN)
     rate_limit_per_minute: int | None = Field(default=None, ge=1, le=10000)
     guardrails_enabled: bool | None = None
     toxicity_threshold: float | None = Field(default=None, ge=0.05, le=1.0)

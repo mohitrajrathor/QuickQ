@@ -39,12 +39,16 @@ def test_platform_settings_contract_and_ranges():
         "llm_primary_model", "llm_fallback_model", "fallback_enabled", "rate_limit_per_minute",
         "guardrails_enabled", "toxicity_threshold", "prompt_injection_enabled", "default_rag_mode",
         "agentic_enabled", "agentic_max_steps", "top_k", "hybrid_search_enabled", "rerank_enabled",
-        "signups_enabled", "maintenance_mode", "max_documents_per_chatbot",
+        "signups_enabled", "maintenance_mode", "max_documents_per_chatbot", "nim_fallback_enabled", "nim_model",
     }
     assert set(defaults.model_dump()) == expected
     assert defaults.default_rag_mode == "standard"
+    assert defaults.nim_fallback_enabled is True and defaults.nim_model == "qwen/qwen4-35b-a3b"
     for bad in ({"top_k": 0}, {"toxicity_threshold": 1.5}, {"rate_limit_per_minute": 0},
-                {"default_rag_mode": "turbo"}, {"llm_primary_model": "bad model; drop"}, {"unknown": 1}):
+                {"default_rag_mode": "turbo"}, {"llm_primary_model": "bad model; drop"}, {"unknown": 1},
+                {"nim_model": "qwen 4; rm -rf"}, {"nim_model": ""}, {"nim_fallback_enabled": "maybe"}):
         with pytest.raises(ValidationError):
             PlatformSettingsUpdate(**bad)
     assert PlatformSettingsUpdate(top_k=8).model_dump(exclude_none=True) == {"top_k": 8}
+    patch = PlatformSettingsUpdate(nim_fallback_enabled=False, nim_model="meta/llama-4-maverick")
+    assert patch.model_dump(exclude_none=True) == {"nim_fallback_enabled": False, "nim_model": "meta/llama-4-maverick"}

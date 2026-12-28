@@ -16,7 +16,7 @@ from app.core.logging_config import _RequestIdFilter
 from app.core.redis_client import get_redis
 from app.services.guardrails import prompt_guard
 from app.services.rag.citations import normalize_citations, split_pending_citation
-from app.services.rag.llm_provider import CircuitBreaker, GroqClient, LLMConfig
+from app.services.rag.llm_provider import CircuitBreaker, LLMClient, LLMConfig
 from tests.test_rag_fakes import FakeGroqSDK, sdk_response, status_error
 
 PRIMARY, FALLBACK = "openai/gpt-oss-120b", "openai/gpt-oss-20b"
@@ -49,9 +49,9 @@ def test_split_pending_citation_holds_an_open_bracket():
 
 # --- LLM fallback on model-specific errors (BUG-1) ---
 
-def _client(script: dict) -> tuple[GroqClient, FakeGroqSDK]:
+def _client(script: dict) -> tuple[LLMClient, FakeGroqSDK]:
     sdk = FakeGroqSDK(script)
-    return GroqClient(client=sdk, breaker=CircuitBreaker(3, 30.0)), sdk
+    return LLMClient(client=sdk, breaker=CircuitBreaker(3, 30.0)), sdk
 
 
 def _decommissioned() -> Exception:

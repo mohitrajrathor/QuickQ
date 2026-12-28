@@ -13,7 +13,16 @@ def test_settings_defaults():
     assert settings.CHUNK_SIZE == 512
     assert settings.CHUNK_OVERLAP == 50
     assert settings.MAX_UPLOAD_MB > 0
-    assert not hasattr(settings, "NIM_API_KEY")
+    assert defaults["NIM_MODEL"] == "qwen/qwen4-35b-a3b"
+    assert defaults["NIM_TIMEOUT_SECONDS"] == 60.0
+
+
+@pytest.mark.parametrize("env_name", ["NIM_API_KEY", "NVIDIA_NIM_KEY"])
+def test_nim_key_accepts_both_env_names(monkeypatch, env_name):
+    monkeypatch.delenv("NIM_API_KEY", raising=False)
+    monkeypatch.delenv("NVIDIA_NIM_KEY", raising=False)
+    monkeypatch.setenv(env_name, "nvapi-test-not-a-real-key")
+    assert Settings(_env_file=None).NIM_API_KEY == "nvapi-test-not-a-real-key"
 
 
 def test_csv_env_lists_are_parsed(monkeypatch):

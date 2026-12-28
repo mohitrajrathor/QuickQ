@@ -19,6 +19,7 @@ logger = logging.getLogger(__name__)
 _GROQ_MODELS_URL = "https://api.groq.com/openai/v1/models"
 _LLM_CACHE_SECONDS = 60.0
 _llm_cache: dict = {"status": None, "expires": 0.0}
+_nim_cache: dict = {"status": None, "expires": 0.0}
 
 
 async def check_db() -> str:
@@ -69,10 +70,33 @@ async def check_llm() -> str:
 
 
 async def _probe_groq() -> str:
-    headers = {"Authorization": f"Bearer {settings.GROQ_API_KEY}"}
+    return await _probe_models(_GROQ_MODELS_URL, settings.GROQ_API_KEY)
+
+
+async def check_nim() -> str:
+    """NIM last-resort tier: GET /models (free, no generation quota)."""
+    if not settings.NIM_API_KEY:
+        return "unconfigured"
+    if _nim_cache["status"] and time.monotonic() < _nim_cache["expires"]:
+        return _nim_cache["status"]
+    status = await _probe_models(f"{settings.NIM_BASE_URL.rstrip('/')}/models", settings.NIM_API_KEY)
+    _nim_cache.update(status=status, expires=time.monotonic() + _LLM_CACHE_SECONDS)
+    return status
+
+
+def llm_tiers() -> dict[str, str]:
+    """Which LLM tiers are configured (no network: keeps /ready fast)."""
+    return {
+        "groq": "configured" if settings.GROQ_API_KEY else "unconfigured",
+        "nim": "configured" if settings.NIM_API_KEY else "unconfigured",
+    }
+
+
+async def _probe_models(url: str, api_key: str | None) -> str:
+    headers = {"Authorization": f"Bearer {api_key}"}
     try:
-        async with httpx.AsyncClient(timeout=3.0) as client:
-            response = await client.get(_GROQ_MODELS_URL, headers=headers)
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            response = await client.get(url, headers=headers)
         return "ok" if response.status_code == 200 else "error"
     except httpx.HTTPError:
         return "error"

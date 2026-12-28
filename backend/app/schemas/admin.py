@@ -62,6 +62,7 @@ class KpiResponse(BaseModel):
     timeseries: list[KpiBucket]
     by_mode: dict[str, int]
     by_channel: dict[str, int]
+    by_provider: dict[str, int]
     top_chatbots: list[TopChatbot]
     latest_eval: LatestEval | None
 
@@ -115,6 +116,7 @@ class QueryLogItem(BaseModel):
     status: str
     latency_ms: float
     model: str | None
+    provider: str | None = None
     fallback_used: bool
     guardrail_reason: str | None
 
@@ -146,5 +148,6 @@ class SystemStatus(BaseModel):
     redis: ComponentStatus
     worker: Literal["ok", "error", "unknown"]
     llm: Literal["ok", "error", "unconfigured"]
+    nim: Literal["ok", "error", "unconfigured"]
     version: str
     environment: str

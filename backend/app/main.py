@@ -111,10 +111,11 @@ async def health_check() -> dict[str, str]:
 
 @app.get("/ready", tags=["Health"])
 async def readiness_check() -> JSONResponse:
-    """Readiness: database and Redis reachable."""
+    """Readiness: database and Redis reachable. `llm` reports configured tiers (not part of readiness)."""
     checks = {"db": await health.check_db(), "redis": await health.check_redis()}
     ready = all(value == "ok" for value in checks.values())
-    return JSONResponse(status_code=200 if ready else 503, content={"status": "ok" if ready else "degraded", **checks})
+    content = {"status": "ok" if ready else "degraded", **checks, "llm": health.llm_tiers()}
+    return JSONResponse(status_code=200 if ready else 503, content=content)
 
 
 @app.get("/metrics", include_in_schema=False)

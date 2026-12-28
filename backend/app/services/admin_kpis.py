@@ -18,9 +18,11 @@ _BIN_ORIGIN = datetime(2000, 1, 1, tzinfo=UTC)
 
 # Groq list prices, USD per 1M tokens (input, output) - https://groq.com/pricing.
 # Used only for the "estimated cost" KPI; unknown models are priced like the primary model.
+# NIM (build.nvidia.com free endpoints) is not billed per token, so it is priced at 0.
 MODEL_PRICING_PER_MTOK: dict[str, tuple[float, float]] = {
     "openai/gpt-oss-120b": (0.15, 0.60),
     "openai/gpt-oss-20b": (0.075, 0.30),
+    settings.NIM_MODEL: (0.0, 0.0),
 }
 
 _TOTALS_SQL = text("""
@@ -71,6 +73,11 @@ _TIMESERIES_SQL = text("""
 _BY_MODE_SQL = text("""
     SELECT mode, count(*) FROM query_logs
     WHERE created_at >= :start AND status <> 'rate_limited' GROUP BY mode
+""")
+
+_BY_PROVIDER_SQL = text("""
+    SELECT provider, count(*) FROM query_logs
+    WHERE created_at >= :start AND status <> 'rate_limited' AND provider IS NOT NULL GROUP BY provider
 """)
 
 _BY_CHANNEL_SQL = text("""
@@ -204,6 +211,7 @@ async def compute_kpis(db: AsyncSession, kpi_range: KpiRange) -> dict:
         "timeseries": await _timeseries(db, start, end, kpi_range),
         "by_mode": await _counts(db, _BY_MODE_SQL, start, ("standard", "agentic")),
         "by_channel": await _counts(db, _BY_CHANNEL_SQL, start, ("web", "api")),
+        "by_provider": await _counts(db, _BY_PROVIDER_SQL, start, ("groq", "nim")),
         "top_chatbots": [{"id": cid, "name": name, "queries": int(q)} for cid, name, q in top],
         "latest_eval": await _latest_eval(db),
     }

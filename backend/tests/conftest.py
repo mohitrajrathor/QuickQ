@@ -24,6 +24,8 @@ os.environ["AUTH_RATE_LIMIT_PER_MINUTE"] = "10000"
 os.environ["CHAT_DAILY_LIMIT_PER_IDENTITY"] = "10000"
 os.environ["EVAL_DAILY_QUESTIONS_PER_USER"] = "10000"
 os.environ["GROQ_API_KEY"] = ""  # overrides any key in a local .env: tests never call Groq
+os.environ["NIM_API_KEY"] = ""  # same for NVIDIA NIM (both accepted env names)
+os.environ["NVIDIA_NIM_KEY"] = ""
 os.environ["REDIS_URL"] = os.environ.get("TEST_REDIS_URL", "redis://localhost:6379/15")
 if TEST_DATABASE_URL:
     os.environ["DATABASE_URL"] = TEST_DATABASE_URL

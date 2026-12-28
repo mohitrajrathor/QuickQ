@@ -53,6 +53,7 @@ class RunState:
     started: float = field(default_factory=time.perf_counter)
     status: str = "ok"
     model: str | None = None
+    provider: str | None = None  # "nim" when any LLM call of the request was served by NIM
     fallback_used: bool = False
     prompt_tokens: int = 0
     completion_tokens: int = 0
@@ -70,7 +71,12 @@ class RunState:
         self.prompt_tokens += result.prompt_tokens
         self.completion_tokens += result.completion_tokens
         self.model = result.model or self.model
+        self.add_provider(result.provider)
         self.fallback_used = self.fallback_used or result.fallback_used
+
+    def add_provider(self, provider: str | None) -> None:
+        if provider and self.provider != "nim":
+            self.provider = provider
 
     def block(self, stage: str, verdict: GuardResult) -> None:
         self.status = f"blocked_{stage}"
@@ -82,6 +88,7 @@ class RunState:
         payload = {
             "mode": self.mode,
             "model": self.model,
+            "provider": self.provider,
             "fallback_used": self.fallback_used,
             "latency_ms": self.latency_ms,
             "blocked": self.status.startswith("blocked"),
@@ -106,7 +113,8 @@ def _resolve_config(platform, requested_mode: str | None) -> RunConfig:
         mode = "standard"
     return RunConfig(
         mode=mode,
-        llm=LLMConfig(platform.llm_primary_model, platform.llm_fallback_model, platform.fallback_enabled),
+        llm=LLMConfig(platform.llm_primary_model, platform.llm_fallback_model, platform.fallback_enabled,
+                      platform.nim_fallback_enabled, platform.nim_model),
         guard=GuardConfig(platform.guardrails_enabled, platform.toxicity_threshold, platform.prompt_injection_enabled),
         retrieval=RetrievalOptions(platform.top_k, platform.hybrid_search_enabled, platform.rerank_enabled),
         agentic_max_steps=platform.agentic_max_steps,
@@ -128,8 +136,9 @@ async def _condense(request: ChatRequest, config: RunConfig, state: RunState) ->
     if not request.history:
         return request.message
     history = [turn.model_dump() for turn in request.history]
+    # Groq only: condensing is optional, so it is never worth a slow NIM call.
     small = LLMConfig(config.llm.fallback_model or config.llm.primary_model, config.llm.primary_model,
-                      config.llm.fallback_enabled)
+                      config.llm.fallback_enabled, nim_enabled=False)
     try:
         result = await get_llm_client().complete(
             build_condense_messages(history, request.message), small, temperature=0.0, max_tokens=200,
@@ -160,6 +169,7 @@ async def _gather_context(db: AsyncSession, chatbot: Chatbot, question: str, con
     state.completion_tokens += agent_state.completion_tokens
     state.fallback_used = state.fallback_used or agent_state.fallback_used
     state.model = agent_state.model or state.model
+    state.add_provider(agent_state.provider)
     yield "context", agent_state.chunks
 
 
@@ -268,10 +278,10 @@ async def _run(db: AsyncSession, chatbot: Chatbot, request: ChatRequest, config:
 async def _finish(db: AsyncSession, chatbot: Chatbot, channel: str, user_id: uuid.UUID | None,
                   state: RunState) -> None:
     telemetry.observe_query(state.mode, state.status, state.latency_ms, state.fallback_used,
-                            state.prompt_tokens, state.completion_tokens, state.guardrail_stage)
+                            state.prompt_tokens, state.completion_tokens, state.guardrail_stage, state.provider)
     await telemetry.log_query(
         db, chatbot_id=chatbot.id, user_id=user_id, channel=channel, mode=state.mode, status=state.status,
-        latency_ms=state.latency_ms, model=state.model, fallback_used=state.fallback_used,
+        latency_ms=state.latency_ms, model=state.model, provider=state.provider, fallback_used=state.fallback_used,
         prompt_tokens=state.prompt_tokens, completion_tokens=state.completion_tokens,
         retrieved_chunks=state.retrieved_chunks, guardrail_reason=state.guardrail_reason, error=state.error,
     )
@@ -296,7 +306,7 @@ async def run_chat(db: AsyncSession, chatbot: Chatbot, request: ChatRequest, *, 
             elif event == "error":
                 error_message = data["message"]
             elif event == "done":
-                response.mode, response.model = data["mode"], data["model"]
+                response.mode, response.model, response.provider = data["mode"], data["model"], data.get("provider")
                 response.fallback_used, response.latency_ms = data["fallback_used"], data["latency_ms"]
                 response.blocked, block_message = data["blocked"], data.get("message")
     if error_message:

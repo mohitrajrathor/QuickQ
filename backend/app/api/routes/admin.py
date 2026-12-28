@@ -225,7 +225,8 @@ async def list_query_logs(
     items = [
         QueryLogItem(
             id=log.id, created_at=log.created_at, chatbot_name=name, channel=log.channel, mode=log.mode,
-            status=log.status, latency_ms=log.latency_ms, model=log.model, fallback_used=log.fallback_used,
+            status=log.status, latency_ms=log.latency_ms, model=log.model, provider=log.provider,
+            fallback_used=log.fallback_used,
             guardrail_reason=log.guardrail_reason,
         )
         for log, name in rows
@@ -262,6 +263,7 @@ async def system_status(_: User = Depends(get_current_admin)) -> SystemStatus:
         redis=await health.check_redis(),
         worker=await health.check_worker(),
         llm=await health.check_llm(),
+        nim=await health.check_nim(),
         version=settings.VERSION,
         environment=settings.ENVIRONMENT,
     )

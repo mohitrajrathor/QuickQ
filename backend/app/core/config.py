@@ -65,11 +65,16 @@ class Settings(BaseSettings):
     URL_FETCH_TIMEOUT_SECONDS: float = Field(default=10.0)
     URL_FETCH_MAX_MB: int = Field(default=5)
 
-    # LLM (Groq only)
+    # LLM: Groq primary + fallback; NVIDIA NIM is a slow last-resort tier (never first, never prompt guard)
     GROQ_API_KEY: str | None = Field(default=None)
     GROQ_PRIMARY_MODEL: str = Field(default="openai/gpt-oss-120b")
     GROQ_FALLBACK_MODEL: str = Field(default="openai/gpt-oss-20b")
     LLM_TIMEOUT_SECONDS: float = Field(default=20.0)
+    NIM_API_KEY: str | None = Field(default=None, validation_alias=AliasChoices("NIM_API_KEY", "NVIDIA_NIM_KEY"))
+    NIM_BASE_URL: str = Field(default="https://integrate.api.nvidia.com/v1")
+    NIM_MODEL: str = Field(default="qwen/qwen4-35b-a3b")  # default for the admin-editable nim_model setting
+    NIM_TIMEOUT_SECONDS: float = Field(default=60.0)  # NIM time-to-first-token can be 5-30s
+    NIM_DISABLE_THINKING: bool = Field(default=True)  # qwen reasoning tokens otherwise eat max_tokens
 
     # Embedding & guardrails
     EMBEDDING_MODEL: str = Field(default="BAAI/bge-small-en-v1.5")
