@@ -419,7 +419,7 @@ scipy==1.18.0
     #   scikit-learn
     #   scikit-network
     #   sentence-transformers
-sentence-transformers==5.7.0
+sentence-transformers==6.3.0
     # via quickq-backend
 sentry-sdk==2.66.1
     # via fastapi-cloud-cli
