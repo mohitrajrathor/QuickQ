@@ -348,7 +348,7 @@ pygments==2.20.0
     # via rich
 pyjwt==2.13.0
     # via quickq-backend
-pymupdf==1.28.2
+pymupdf==2.3
     # via quickq-backend
 python-dateutil==2.9.0.post0
     # via
